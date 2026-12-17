@@ -21,7 +21,6 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.base.sha }}
-          path: trusted
           fetch-depth: 0
           persist-credentials: false
       # pr-head is untrusted PR data only; its code and package scripts are never executed.
@@ -38,9 +37,9 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          git -C pr-head cat-file -e "$BASE_SHA^{commit}" || git -C pr-head fetch --no-tags "$GITHUB_WORKSPACE/trusted" "$BASE_SHA"
+          git -C pr-head cat-file -e "$BASE_SHA^{commit}" || git -C pr-head fetch --no-tags "$GITHUB_WORKSPACE" "$BASE_SHA"
       - name: Run ProofPR
-        uses: ./trusted
+        uses: ./
         with:
           repo-path: pr-head
           base-ref: ${{ github.event.pull_request.base.sha }}

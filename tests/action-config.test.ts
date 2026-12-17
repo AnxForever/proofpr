@@ -242,11 +242,12 @@ describe(".github/workflows/proofpr.yml", () => {
       new RegExp(`uses:\\s*actions/checkout@${PINNED.checkout}`)
     );
     expect(checkouts).toHaveLength(2);
-    const trusted = findStep(WORKFLOW_YML, /^\s+path:\s*trusted\s*$/m);
-    const prHead = findStep(WORKFLOW_YML, /^\s+path:\s*pr-head\s*$/m);
-    expect(trusted).toMatch(
+    const trusted = findStep(
+      WORKFLOW_YML,
       /ref:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\}\}/
     );
+    const prHead = findStep(WORKFLOW_YML, /^\s+path:\s*pr-head\s*$/m);
+    expect(trusted).not.toMatch(/^\s+path:/m);
     expect(prHead).toMatch(
       /ref:\s*\$\{\{\s*github\.event\.pull_request\.head\.sha\s*\}\}/
     );
@@ -267,14 +268,14 @@ describe(".github/workflows/proofpr.yml", () => {
       /git -C pr-head cat-file -e "\$BASE_SHA\^\{commit\}"/
     );
     expect(step).toMatch(
-      /git -C pr-head fetch --no-tags "\$GITHUB_WORKSPACE\/trusted" "\$BASE_SHA"/
+      /git -C pr-head fetch --no-tags "\$GITHUB_WORKSPACE" "\$BASE_SHA"/
     );
     expect(step).not.toMatch(/fetch[^\n]*\borigin\b/);
     expect(step).not.toMatch(/\btoken\b/i);
   });
 
   it("calls the trusted local action with pr-head as data and no token", () => {
-    const step = findStep(WORKFLOW_YML, /^\s+uses:\s*\.\/trusted\s*$/m);
+    const step = findStep(WORKFLOW_YML, /^\s+uses:\s*\.\/\s*$/m);
     expect(step).toMatch(/repo-path:\s*pr-head\s*$/m);
     expect(step).toMatch(
       /base-ref:\s*\$\{\{\s*github\.event\.pull_request\.base\.sha\s*\}\}/
@@ -294,7 +295,6 @@ describe(".github/workflows/proofpr.yml", () => {
     expect(step).not.toMatch(/\btoken:/i);
     expect(step).not.toMatch(/with-model:\s*true/i);
     // Never invoke the PR-controlled checkout directly.
-    expect(WORKFLOW_YML).not.toMatch(/^\s+uses:\s*\.\/\s*$/m);
     expect(WORKFLOW_YML).not.toMatch(/^\s+uses:\s*\.\/pr-head/m);
   });
 
