@@ -20,6 +20,9 @@ const FIX_TERMS = /\b(?:fix(?:es|ed|ing)?|bugs?|resolve[sd]?|resolves)\b|修复|
 const API_TERMS =
   /\b(?:apis?|endpoints?|commands?|cli|flags?|options?|fields?|schemas?|routes?|methods?|functions?|exports?|interfaces?|types?)\b|接口|命令行|参数|字段|路由|方法|函数|导出|类型/i;
 
+const ADD_API_VERBS =
+  /\b(?:add|adds|added|implement|implements|implemented|introduce|introduces|introduced|expose|exposes|exposed|support|supports|supported|create|creates|created|write|writes|written)\b|新增|添加|增加|实现|支持|暴露|创建|编写|完善/i;
+
 const SYMBOL_STOPWORDS: Record<string, true> = Object.fromEntries(
   [
     "add",
@@ -157,7 +160,7 @@ export function classifyStatement(
   if (FIX_TERMS.test(text)) {
     return "fixes";
   }
-  if (API_TERMS.test(text) && hasAction) {
+  if (API_TERMS.test(text) && ADD_API_VERBS.test(text)) {
     return "adds_api";
   }
   if (isTitle && hasAction) {

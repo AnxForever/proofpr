@@ -2,8 +2,8 @@
 
 面向 AI 生成 Pull Request 的“声明 → 代码证据 → 文档影响”核查 Agent：合并前告诉审阅者，PR 描述与文档里的哪些话被代码支持、哪些被反驳、哪些证据不足，并给出可校验的 `path:line` 引用。
 
-> **当前阶段（2026-12-17）：P1 确定性内核与 P2 语义 verifier / 评测框架已实现。**
-> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告。P0 数据许可/用户访谈、真实 hold-out 指标、P3 UI/Action 尚未完成；synthetic 夹具不是基准，当前没有可对外宣称的准确率数字。
+> **当前阶段（2026-12-17）：P1 确定性内核、P2 语义 verifier / 评测框架、P3 报告页与 GitHub Action 已实现。**
+> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页、人工批准评论 API、只读 GitHub Action 和 10 个外部 PR 试跑记录。P0 数据许可/用户访谈、真实 hold-out 指标、P4 试点/发布尚未完成；synthetic 夹具和外部冒烟不是基准，当前没有可对外宣称的准确率数字。
 
 ## 为什么做
 
@@ -28,22 +28,26 @@
 ```bash
 cd D:/proofpr
 pnpm install
-pnpm test        # 14 个测试文件 / 223 个测试
-pnpm typecheck
-pnpm build
+pnpm test        # 17 个测试文件 / 290 个测试
+pnpm typecheck   # CLI + reports + web typecheck
+pnpm build       # CLI
+pnpm build:web   # Next.js production build
 pnpm proofpr review --repo <path> --base HEAD~1 --head HEAD --format markdown
 pnpm eval -- --cases eval/fixtures/synthetic.jsonl
+pnpm --filter proofpr-web dev   # 本地报告页 http://localhost:3000
 ```
 
 - 省略 `--title` / `--body` 时，默认用 head commit 的 subject/body 作为本地 PR 文本。
 - `--format json` 输出结构化报告；`--out <path>` 写入文件。
 - `--with-model` 开启真实语义 verifier：优先读 `PROOFPR_LLM_API_KEY`，否则回退 `DEEPSEEK_API_KEY`；`PROOFPR_LLM_MODEL`（默认 `deepseek-chat`）、`PROOFPR_LLM_BASE_URL`、`PROOFPR_LLM_ENDPOINT`、`PROOFPR_LLM_TIMEOUT_MS` 可选。未加 `--with-model` 时保持离线确定性模式。
-- `pnpm eval` 运行 JSONL 评测；`--with-model` 走真实模型，`--format json` 输出完整结果。synthetic 夹具结果记录在 [docs/EVALUATION.md](docs/EVALUATION.md)，不是真实基准。
+- `pnpm eval` 运行 JSONL 评测；`--with-model` 走真实模型，`--format json` 输出完整结果。synthetic 夹具与外部试跑结果记录在 [docs/EVALUATION.md](docs/EVALUATION.md)，不是真实基准。
 - 语义边界：`supported` / `contradicted` 必须有可校验的 `path:line + quote + commitSha`；未配置模型时，`refactor_only`、`fixes`、`other` 等声明输出 `insufficient_evidence` 并带原因。
+- 报告页在 `apps/web`（第二个 package）：粘贴/上传 CLI JSON 报告或加载 sample；提供证据弹层和人工评论批准面板。发布评论默认 dry-run；需要服务端同时设置 `PROOFPR_ALLOW_COMMENTS=1`、`PROOFPR_GITHUB_TOKEN`、`PROOFPR_APPROVAL_TOKEN`，并在页面输入 approval token 后才会 POST；远端访问默认禁止，除非显式 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`。前端永远不接触 GitHub token。
+- GitHub Action：根目录 `action.yml`（composite，只读运行 CLI）与 `.github/workflows/proofpr.yml`（`pull_request_target`，`./trusted` base 代码执行，PR head 只作为数据；权限 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动发评论）。本仓库目前没有 git remote，远端 CI 待 P4 推送后验证。
 
-## 项目边界（P0/P1/P2 即冻结）
+## 项目边界（P0/P1/P2/P3 即冻结）
 
-- **做**：PR 声明核查、文档语义漂移（v1）、只读证据报告、离线评测。
+- **做**：PR 声明核查、文档语义漂移（v1）、只读证据报告、离线评测、极简报告页与人工批准评论、只读 GitHub Action。
 - **不做**：通用代码审查、安全扫描、自动合并、自动回复机器人、文档生成 SaaS。
 - 默认只读；发评论或补丁必须人工批准；PR 文本和文档内容只当数据，不执行其中指令。
 - 规模红线：核心 `src/` ≤ 3,500–4,500 行、≤ 2 个 package、`docs/` ≤ 4 篇文档（另含根 README）。

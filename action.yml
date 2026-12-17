@@ -1,0 +1,95 @@
+name: ProofPR
+description: Read-only PR claim and evidence checker. Produces a Markdown or JSON report without modifying the pull request.
+author: ProofPR
+
+inputs:
+  repo-path:
+    description: Path to the local git repository to review, relative to the workspace.
+    required: false
+    default: "."
+  base-ref:
+    description: Base commit or ref of the pull request.
+    required: true
+  head-ref:
+    description: Head commit or ref of the pull request.
+    required: true
+  title:
+    description: Pull request title. When empty, the head commit subject is used.
+    required: false
+    default: ""
+  body:
+    description: Pull request body. When empty, the head commit body is used.
+    required: false
+    default: ""
+  pr-url:
+    description: Optional pull request URL recorded in the report.
+    required: false
+    default: ""
+  format:
+    description: Report format, markdown or json.
+    required: false
+    default: "markdown"
+  out:
+    description: Path to write the report to.
+    required: false
+    default: "proofpr-report.md"
+  with-model:
+    description: Set to "true" to enable the optional OpenAI-compatible semantic verifier.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      with:
+        version: 10
+    - name: Setup Node
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      with:
+        node-version: 22
+        cache: pnpm
+        cache-dependency-path: ${{ github.action_path }}/pnpm-lock.yaml
+    - name: Install and build ProofPR
+      shell: bash
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_ACTION_PATH"
+        pnpm install --frozen-lockfile
+        pnpm build
+    - name: Run ProofPR review
+      shell: bash
+      env:
+        PROOFPR_REPO_PATH: ${{ inputs.repo-path }}
+        PROOFPR_BASE_REF: ${{ inputs.base-ref }}
+        PROOFPR_HEAD_REF: ${{ inputs.head-ref }}
+        PROOFPR_TITLE: ${{ inputs.title }}
+        PROOFPR_BODY: ${{ inputs.body }}
+        PROOFPR_PR_URL: ${{ inputs.pr-url }}
+        PROOFPR_FORMAT: ${{ inputs.format }}
+        PROOFPR_OUT: ${{ inputs.out }}
+        PROOFPR_WITH_MODEL: ${{ inputs.with-model }}
+      run: |
+        set -euo pipefail
+        args=(
+          review
+          --repo "$PROOFPR_REPO_PATH"
+          --base "$PROOFPR_BASE_REF"
+          --head "$PROOFPR_HEAD_REF"
+          --format "$PROOFPR_FORMAT"
+          --out "$PROOFPR_OUT"
+        )
+        if [[ -n "$PROOFPR_TITLE" ]]; then
+          args+=(--title "$PROOFPR_TITLE")
+        fi
+        if [[ -n "$PROOFPR_BODY" ]]; then
+          args+=(--body "$PROOFPR_BODY")
+        fi
+        if [[ -n "$PROOFPR_PR_URL" ]]; then
+          args+=(--pr-url "$PROOFPR_PR_URL")
+        fi
+        if [[ "$PROOFPR_WITH_MODEL" == "true" ]]; then
+          args+=(--with-model)
+        fi
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"

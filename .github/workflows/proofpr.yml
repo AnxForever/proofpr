@@ -1,0 +1,61 @@
+name: ProofPR
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: proofpr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  proofpr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+      # pr-head is untrusted PR data only; its code and package scripts are never executed.
+      - name: Checkout PR head as data
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr-head
+          fetch-depth: 0
+          persist-credentials: false
+          allow-unsafe-pr-checkout: true
+      - name: Ensure base commit exists in PR head repository
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git -C pr-head cat-file -e "$BASE_SHA^{commit}" || git -C pr-head fetch --no-tags "$GITHUB_WORKSPACE/trusted" "$BASE_SHA"
+      - name: Run ProofPR
+        uses: ./trusted
+        with:
+          repo-path: pr-head
+          base-ref: ${{ github.event.pull_request.base.sha }}
+          head-ref: ${{ github.event.pull_request.head.sha }}
+          title: ${{ github.event.pull_request.title }}
+          body: ${{ github.event.pull_request.body }}
+          pr-url: ${{ github.event.pull_request.html_url }}
+          format: markdown
+          out: proofpr-report.md
+      - name: Upload report
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: proofpr-report
+          path: proofpr-report.md
+      - name: Write safe summary note
+        shell: bash
+        run: |
+          echo "ProofPR report is attached as the proofpr-report artifact." >> "$GITHUB_STEP_SUMMARY"

@@ -10,7 +10,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:web": "pnpm --filter proofpr-web build",
+    "typecheck": "tsc -p tsconfig.json --noEmit && pnpm --filter proofpr-web typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
     "proofpr": "tsx src/cli.ts",

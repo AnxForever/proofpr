@@ -1,6 +1,6 @@
-# ProofPR 评测与 P2 验证记录
+# ProofPR 评测与 P2/P3 验证记录
 
-> 日期：2026-12-17。工作目录：`D:/proofpr`。范围：P2 语义核查适配器、评测框架与多 agent 协作结果。
+> 日期：2026-12-17。工作目录：`D:/proofpr`。范围：P2 语义核查适配器与评测框架、P3 报告页/GitHub Action/外部 PR 试跑与多 agent 协作结果。
 > **本文所有 synthetic 数字都是测试夹具结果，不是真实 hold-out 基准。** 真实 Precision/F1 评测需要先完成 P0 的 AIDev 抽样、PR-MCI 许可确认与人工标注；当前尚未完成。
 
 ## 1. 本轮实现（P2）
@@ -90,5 +90,56 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 
 - **P0 数据**：AIDev 200–300 个 MIT/Apache PR manifest、PR-MCI 许可确认、3–5 位维护者访谈仍未完成。
 - **真实 hold-out**：尚未运行；Precision ≥0.80、F1 ≥0.75、平均误报 ≤0.2 条/PR 仍未验证；不得写进简历或对外宣称。
-- **P3/P4**：GitHub Action、Next.js 报告页、外部 PR 试跑、3 个仓库试点、公开 v0.1.0 尚未开始。
+- **P4**：3 个仓库试点、外部反馈、公开 v0.1.0 尚未开始；P3 的 GitHub Action 远端 CI 因本仓库尚无 git remote 尚未在 GitHub 上实际运行。
 - **文档计数**：核心 `docs/` 现有 4 篇（DESIGN、DATA_CARD、P0-PLAN、EVALUATION），根目录另有 README。
+
+## 8. P3：报告页、GitHub Action 与外部 PR 试跑（2026-12-17）
+
+### 8.1 实现与验证
+
+- `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 报告页；粘贴/上传 CLI JSON 报告或加载 sample；claim 表、证据 `<dialog>` 弹层、汇总/预算/可折叠 trace；人工评论批准面板（checkbox + repo/PR 校验 + Preview/Approve & post）。
+- `apps/web/lib/comment-service.ts` + `app/api/comment/route.ts`：默认 preview/dry-run；真实 POST 需要服务端 `PROOFPR_ALLOW_COMMENTS=1` + `PROOFPR_GITHUB_TOKEN` + `PROOFPR_APPROVAL_TOKEN`，并在请求头提供匹配的 `x-proofpr-approval`；默认仅允许 loopback Host（除非 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`）；同源 Origin、JSON Content-Type、256 KiB 请求体上限；作者限定的分页 idempotency marker；65,000 字符评论上限；超时覆盖响应体读取；生成评论对不可信文本做 HTML/Markdown 转义与代码块保护。
+- `action.yml` + `.github/workflows/proofpr.yml`：composite 只读 Action；workflow 使用 `pull_request_target`，`./trusted`（base 代码）执行，PR head checkout 到 `pr-head` 仅作为数据（`persist-credentials: false`、`allow-unsafe-pr-checkout: true`，base commit 从 trusted 本地 fetch），权限仅 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动评论，第三方 actions 固定到 commit SHA。
+- `src/claims.ts`：外部试跑暴露的 `adds_api` 误报修复——必须出现 add-like 动词（含 `write`/`编写`/`完善`），不再把“changes output schema”等变化句误判为 `adds_api`。
+
+本机最终验证（2026-12-17）：
+
+- `pnpm test`：**17 个测试文件 / 290 passed**。
+- `pnpm typecheck`：CLI 根项目 + `proofpr-web` typecheck 均 exit 0。
+- `pnpm build`：exit 0；`NEXT_TELEMETRY_DISABLED=1 pnpm build:web`：exit 0（routes `/` static、`/api/comment` dynamic）。
+- 浏览器冒烟（无头 Chrome + local `next start`）：加载 sample、点击 Preview comment（真实调用 `/api/comment` 返回 dry-run preview）、打开证据 `<dialog>` 均成功；截图本地 `D:/job-hunt-2026/tmp/proofpr-web-sample.png`（不提交）。
+- YAML 解析：`action.yml`、`.github/workflows/proofpr.yml` 通过 PyYAML 解析。
+- 链路限制：本仓库没有 git remote，因此 GitHub Action 的远端运行尚未在 GitHub 上验证，只做了本地文件/配置测试与 YAML 解析。
+
+### 8.2 10 个外部公开 PR 试跑
+
+来源（全部公开、许可证 MIT/Apache-2.0；通过 `gh api` 获取元数据，PR 内容只在本地临时目录处理，不提交完整内容）：
+
+| Repo / PR | License | Deterministic (total/supported/insufficient) | Model (total/supported/insufficient) | Model calls / tokens |
+| --- | --- | --- | --- | --- |
+| neondatabase/mcp-server-neon#550 | MIT | 1/0/1 | 1/1/0 | 1 / 3,317 |
+| neondatabase/mcp-server-neon#549 | MIT | 2/1/1 | 2/2/0 | 1 / 3,012 |
+| honojs/hono#5758 | MIT | 3/1/2 | 3/3/0 | 2 / 2,601 |
+| honojs/hono#5757 | MIT | 2/0/2 | 2/2/0 | 2 / 5,475 |
+| openai/openai-node#3315 | Apache-2.0 | 2/1/1 | 2/1/1 | 2 / 7,561 |
+| openai/openai-node#3313 | Apache-2.0 | 1/1/0 | 1/1/0 | 0 / 0 |
+| colinhacks/zod#6836 | MIT | 0/0/0 | 0/0/0 | 0 / 0 |
+| colinhacks/zod#6832 | MIT | 1/1/0 | 1/1/0 | 0 / 0 |
+| sindresorhus/ky#874 | MIT | 0/0/0 | 0/0/0 | 0 / 0 |
+| sindresorhus/ky#757 | MIT | 2/0/2 | 2/1/1 | 3 / 7,450 |
+
+汇总（10 PR，20 次 CLI 运行，0 个错误）：
+
+- Deterministic：14 claims = 5 supported / 0 contradicted / 9 insufficient；模型调用 0。
+- 真实模型（`--with-model`，默认 `deepseek-chat`）：14 claims = 12 supported / 0 contradicted / 2 insufficient；11 次模型调用，29,416 tokens。
+- 2 条模型 insufficient 均为 `citation_invalid`（`openai/openai-node#3315` claim-1、`sindresorhus/ky#757` claim-1），均被引用闭合校验降级；没有越权或报告崩溃。
+- 第一次试跑（修复 heuristic 前）有 3 条 `adds_api` 误报（`mcp-server-neon#550` 2 条、`zod#6836` 1 条），修复后重跑从 17 claims 降为 14 claims。
+- 限制：10 个普通 PR 不是人工标注 hold-out；没有期望标签，不能从这组数据计算 Precision/F1；`ky#874` 等因 PR 正文未命中启发式规则而得到 0 claims，这是召回缺口而非错误结论；真实模型只返回 2 条 insufficient，不做重复调参。
+
+### 8.3 P3 多 agent 协作记录（默认工作流）
+
+- **协议/契约冻结**：协调者先加 `pnpm-workspace.yaml`（提交 `aa3db4e`），再用 `git worktree add` 创建 `D:/proofpr-wt/p3-web` 与 `D:/proofpr-wt/p3-action`；没有启动 Orca 桌面进程。
+- **Implementer workers（omp 原生 `implementer` 子代理）**：Web worker 实现 `apps/web/**` + web tests；Action worker 实现 `action.yml` + `.github/workflows/proofpr.yml` + action tests；两者独立 worktree、文件所有权不重叠；协调者复制集成并运行全量验证。
+- **独立 Reviewer / Security（只读）**：发现 CSRF/直接请求风险、Host/Origin 校验、Markdown/HTML 注入与 marker spoofing、分页/幂等/超时/评论大小、fork checkout 失败、PR 代码执行风险、编码转义损坏代码、未认证发评论、私有仓 base fetch 等问题。
+- **修复归属**：Web/Action 问题发回原 worker 在各自 worktree 修复，协调者只做集成与 Host-Origin 兼容修复；第二轮复查后继续修复认证 token、code span 转义、workflow checkout 和本地 base fetch。最终测试 290 passed；残留低风险：评论幂等跨进程并发窗口、GitHub App token 不支持 `/user`（fail-closed）、分页上限 1000 条、approval token 依赖 HTTPS 部署边界。
+- **Orca/原生**：本次按用户要求改为 omp 原生多 agent + git worktree，无 Orca 运行时依赖；Magpie 继续管理 Skill/MCP。

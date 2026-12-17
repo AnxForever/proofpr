@@ -19,6 +19,27 @@ describe("extractHeuristicClaims", () => {
     expect(claims.some((claim) => claim.kind === "adds_tests")).toBe(true);
   });
 
+  it("extracts adds_api from write/编写 CLI phrasing", () => {
+    const english = extractHeuristicClaims(
+      makePr({ title: "Write CLI flag parser", body: "" })
+    );
+    const chinese = extractHeuristicClaims(
+      makePr({ title: "feat: update parser", body: "- 编写 CLI 参数" })
+    );
+    expect(english.some((claim) => claim.kind === "adds_api")).toBe(true);
+    expect(chinese.some((claim) => claim.kind === "adds_api")).toBe(true);
+  });
+
+  it("does not classify schema changes as adds_api without add-like verbs", () => {
+    const claims = extractHeuristicClaims(
+      makePr({
+        title: "Update runtime schema",
+        body: "The output schema changes what clients see; the new output schema stays compact.",
+      })
+    );
+    expect(claims.some((claim) => claim.kind === "adds_api")).toBe(false);
+  });
+
   it("extracts adds_api from backticked API claim", () => {
     const claims = extractHeuristicClaims(
       makePr({
