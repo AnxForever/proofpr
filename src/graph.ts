@@ -190,6 +190,8 @@ function gatherEvidenceNode(state: ReviewState): void {
   }
 }
 
+const MAX_EXCERPT_LINES_PER_FILE = 30;
+
 function changedFileSummaries(tools: ReadOnlyTools): VerificationChangedFile[] {
   try {
     return tools.listChangedFiles().map((file) => ({
@@ -199,6 +201,8 @@ function changedFileSummaries(tools: ReadOnlyTools): VerificationChangedFile[] {
       isDoc: isDocPath(file.path),
       additions: file.addedLines.length,
       deletions: file.removedLines.length,
+      addedLines: file.addedLines.slice(0, MAX_EXCERPT_LINES_PER_FILE),
+      removedLines: file.removedLines.slice(0, MAX_EXCERPT_LINES_PER_FILE),
     }));
   } catch {
     return [];

@@ -8,6 +8,11 @@ import type {
 } from "./schema.js";
 import type { PrMeta } from "./tools.js";
 
+export interface VerificationLine {
+  line: number;
+  content: string;
+}
+
 export interface VerificationChangedFile {
   path: string;
   status: string;
@@ -15,6 +20,9 @@ export interface VerificationChangedFile {
   isDoc: boolean;
   additions: number;
   deletions: number;
+  /** Bounded excerpts of added/removed lines for semantic verification context. */
+  addedLines: VerificationLine[];
+  removedLines: VerificationLine[];
 }
 
 export interface VerificationRequest {
