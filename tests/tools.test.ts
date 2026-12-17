@@ -125,8 +125,11 @@ describe("ReadOnlyTools", () => {
     expect(() => tools.invoke("read_file", {})).toThrow(ToolExecutionError);
   });
 
-  it("searches symbols only in added lines", () => {
+  it("searches symbols only in added lines using AST", () => {
     const { tools } = makeHarness({
+      files: {
+        "src/api.ts": "export function getUser() {}\nexport function other() {}\n",
+      },
       changedFiles: [
         makeAddedFile("src/api.ts", [
           "export function getUser() {}",
@@ -141,9 +144,46 @@ describe("ReadOnlyTools", () => {
         line: 1,
         content: "export function getUser() {}",
         commitSha: "2222222222222222222222222222222222222222",
+        via: "ast",
       },
     ]);
     expect(tools.searchSymbol("missing")).toEqual([]);
+  });
+
+  it("prefers an AST declaration over a comment-only mention", () => {
+    const { tools } = makeHarness({
+      files: { "src/api.ts": "// getUser\nexport function getUser() {}\n" },
+      changedFiles: [
+        makeAddedFile("src/api.ts", [
+          "// getUser",
+          "export function getUser() {}",
+        ]),
+      ],
+    });
+    expect(tools.searchSymbol("getUser")).toEqual([
+      {
+        path: "src/api.ts",
+        line: 2,
+        content: "export function getUser() {}",
+        commitSha: "2222222222222222222222222222222222222222",
+        via: "ast",
+      },
+    ]);
+  });
+
+  it("falls back to text search for non-TS files", () => {
+    const { tools } = makeHarness({
+      changedFiles: [makeAddedFile("config.yml", ["getUser: true"])],
+    });
+    expect(tools.searchSymbol("getUser")).toEqual([
+      {
+        path: "config.yml",
+        line: 1,
+        content: "getUser: true",
+        commitSha: "2222222222222222222222222222222222222222",
+        via: "text",
+      },
+    ]);
   });
 
   it("limits search symbol results and records truncation", () => {

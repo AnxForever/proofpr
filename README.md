@@ -27,7 +27,7 @@
 ```bash
 cd D:/proofpr
 pnpm install
-pnpm test        # 10 个测试文件 / 146 个测试
+pnpm test        # 11 个测试文件 / 154 个测试
 pnpm typecheck
 pnpm build
 pnpm proofpr review --repo <path> --base HEAD~1 --head HEAD --format markdown

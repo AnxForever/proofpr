@@ -1,12 +1,16 @@
 import { z } from "zod";
 import {
+  findTsSymbolOnAddedLines,
+  supportsAstSymbolSearch,
+} from "./ast.js";
+import {
   isDocPath,
   isSourcePath,
   isTestPath,
   type ChangedFile,
 } from "./diff.js";
 import type { RunJournal } from "./journal.js";
-import { assertSafeRepoPath } from "./paths.js";
+import { assertSafeRepoPath, splitFileLines } from "./paths.js";
 
 export const ALLOWED_TOOL_NAMES = [
   "get_pr",
@@ -33,6 +37,7 @@ export interface SymbolMatch {
   line: number;
   content: string;
   commitSha: string;
+  via: "ast" | "text";
 }
 
 export interface PathCheck {
@@ -170,6 +175,54 @@ export class ReadOnlyTools {
     if (!query || query.length > 120) {
       throw new ToolExecutionError("search_symbol", "symbol must be 1..120 chars");
     }
+
+    const astMatches: SymbolMatch[] = [];
+    for (const file of this.changedFilesForSearch()) {
+      if (!supportsAstSymbolSearch(file.path) || file.addedLines.length === 0) {
+        continue;
+      }
+      let content: string;
+      try {
+        assertSafeRepoPath(file.path);
+        content = this.backend.readFile(file.path);
+      } catch {
+        continue;
+      }
+      const addedLineNumbers = new Set(file.addedLines.map((line) => line.line));
+      const contentLines = splitFileLines(content);
+      for (const found of findTsSymbolOnAddedLines(
+        file.path,
+        content,
+        addedLineNumbers,
+        query
+      )) {
+        astMatches.push({
+          path: file.path,
+          line: found.line,
+          content:
+            contentLines[found.line - 1] ??
+            file.addedLines.find((line) => line.line === found.line)?.content ??
+            found.name,
+          commitSha: this.prInfo.headSha,
+          via: "ast",
+        });
+        if (astMatches.length >= this.maxSearchResults) {
+          this.journal.tool(
+            "search_symbol",
+            `${clip(query)} matches=${astMatches.length}+truncated (ast)`
+          );
+          return astMatches;
+        }
+      }
+    }
+    if (astMatches.length > 0) {
+      this.journal.tool(
+        "search_symbol",
+        `${clip(query)} matches=${astMatches.length} (ast)`
+      );
+      return astMatches;
+    }
+
     const matches: SymbolMatch[] = [];
     for (const file of this.changedFilesForSearch()) {
       for (const added of file.addedLines) {
@@ -179,18 +232,19 @@ export class ReadOnlyTools {
             line: added.line,
             content: added.content,
             commitSha: this.prInfo.headSha,
+            via: "text",
           });
           if (matches.length >= this.maxSearchResults) {
             this.journal.tool(
               "search_symbol",
-              `${clip(query)} matches=${matches.length}+truncated`
+              `${clip(query)} matches=${matches.length}+truncated (text)`
             );
             return matches;
           }
         }
       }
     }
-    this.journal.tool("search_symbol", `${clip(query)} matches=${matches.length}`);
+    this.journal.tool("search_symbol", `${clip(query)} matches=${matches.length} (text)`);
     return matches;
   }
 
@@ -211,6 +265,7 @@ export class ReadOnlyTools {
             line: added.line,
             content: added.content,
             commitSha: this.prInfo.headSha,
+            via: "text",
           });
           if (matches.length >= this.maxSearchResults) {
             this.journal.tool(
