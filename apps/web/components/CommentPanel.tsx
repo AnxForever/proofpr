@@ -1,6 +1,32 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Alert,
+  Anchor,
+  Badge,
+  Button,
+  Checkbox,
+  Code,
+  Group,
+  Paper,
+  PasswordInput,
+  ScrollArea,
+  SimpleGrid,
+  Stack,
+  Text,
+  TextInput,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  Info,
+  KeyRound,
+  Send,
+} from "lucide-react";
 import type { ReviewReport } from "../lib/report-schema";
 import { isValidRepo } from "../lib/request-guards";
 
@@ -59,10 +85,16 @@ export function CommentPanel({ report }: { report: ReviewReport }) {
         if (json && typeof json === "object" && !Array.isArray(json)) {
           body = Object.fromEntries(Object.entries(json));
         } else {
-          body = { ok: false, error: `Unexpected response (HTTP ${response.status})` };
+          body = {
+            ok: false,
+            error: `Unexpected response (HTTP ${response.status})`,
+          };
         }
       } catch {
-        body = { ok: false, error: `Unexpected response (HTTP ${response.status})` };
+        body = {
+          ok: false,
+          error: `Unexpected response (HTTP ${response.status})`,
+        };
       }
       setResult({ status: response.status, body });
     } catch (error) {
@@ -84,131 +116,180 @@ export function CommentPanel({ report }: { report: ReviewReport }) {
   const dryRun = result?.body.dryRun === true;
 
   return (
-    <section className="panel" aria-labelledby="comment-heading">
-      <h2 id="comment-heading">Post PR comment</h2>
-      <p className="muted">
-        Nothing is posted until you approve. Real posting only runs when the
-        server is configured with <code>PROOFPR_ALLOW_COMMENTS=1</code>, a
-        GitHub token (<code>PROOFPR_GITHUB_TOKEN</code>), and
-        <code> PROOFPR_APPROVAL_TOKEN</code>; otherwise the server returns a
-        dry-run preview. Remote hosts also need
-        <code> PROOFPR_ALLOW_REMOTE_COMMENTS=1</code>.
-      </p>
-      <div className="form-grid">
-        <div className="field">
-          <label htmlFor="comment-repo">Repository (owner/name)</label>
-          <input
+    <Paper
+      component="section"
+      aria-labelledby="comment-heading"
+      radius="xl"
+      p="lg"
+      withBorder
+      shadow="sm"
+    >
+      <Stack gap="md">
+        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
+          <Group gap="xs">
+            <ThemeIcon variant="light" color="indigo" radius="md" size="md">
+              <Send size={16} />
+            </ThemeIcon>
+            <Title order={3} id="comment-heading">
+              Post PR comment
+            </Title>
+          </Group>
+          <Badge variant="light" color="gray">
+            Dry-run by default
+          </Badge>
+        </Group>
+
+        <Alert
+          color="blue"
+          variant="light"
+          icon={<Info size={17} />}
+          title="Human approval is required"
+        >
+          Nothing is posted until you approve. Real posting only runs when the
+          server is configured with <Code>PROOFPR_ALLOW_COMMENTS=1</Code>, a
+          GitHub token (<Code>PROOFPR_GITHUB_TOKEN</Code>), and{" "}
+          <Code>PROOFPR_APPROVAL_TOKEN</Code>; otherwise the server returns a
+          dry-run preview. Remote hosts also need{" "}
+          <Code>PROOFPR_ALLOW_REMOTE_COMMENTS=1</Code>.
+        </Alert>
+
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <TextInput
             id="comment-repo"
-            type="text"
+            label="Repository (owner/name)"
             value={repo}
             onChange={(event) => setRepo(event.target.value)}
             placeholder="octocat/hello-world"
             autoComplete="off"
             spellCheck={false}
+            error={
+              trimmedRepo.length > 0 && !repoValid
+                ? "Use owner/name form, without a URL."
+                : undefined
+            }
             aria-invalid={trimmedRepo.length > 0 && !repoValid}
           />
-          {trimmedRepo.length > 0 && !repoValid ? (
-            <p className="field-error">Use owner/name form, without a URL.</p>
-          ) : null}
-        </div>
-        <div className="field">
-          <label htmlFor="comment-pr">PR number</label>
-          <input
+          <TextInput
             id="comment-pr"
-            type="text"
+            label="PR number"
             inputMode="numeric"
             value={prNumber}
             onChange={(event) => setPrNumber(event.target.value)}
             placeholder="42"
             autoComplete="off"
+            error={
+              trimmedPr.length > 0 && !prNumberValid
+                ? "Enter a positive whole number."
+                : undefined
+            }
             aria-invalid={trimmedPr.length > 0 && !prNumberValid}
           />
-          {trimmedPr.length > 0 && !prNumberValid ? (
-            <p className="field-error">Enter a positive whole number.</p>
-          ) : null}
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor="comment-approval-token">Server approval token</label>
-        <input
+        </SimpleGrid>
+
+        <PasswordInput
           id="comment-approval-token"
-          type="password"
+          label="Server approval token"
+          leftSection={<KeyRound size={15} />}
           value={approvalToken}
           onChange={(event) => setApprovalToken(event.target.value)}
           placeholder="Required when the server enables posting"
           autoComplete="off"
           spellCheck={false}
-          aria-describedby="comment-approval-token-hint"
+          description="Kept only in this form and sent as the x-proofpr-approval header on post requests. It is never stored, put in the URL or body, or sent with previews."
         />
-        <p id="comment-approval-token-hint" className="field-hint">
-          Kept only in this form and sent as the{" "}
-          <code>x-proofpr-approval</code> header on post requests. It is never
-          stored, put in the URL or body, or sent with previews.
-        </p>
-      </div>
-      <label className="checkbox-field">
-        <input
-          type="checkbox"
-          checked={approved}
-          onChange={(event) => setApproved(event.target.checked)}
-        />
-        <span>I have reviewed the report and approve posting this comment</span>
-      </label>
-      <div className="button-row">
-        <button
-          type="button"
-          className="button secondary"
-          onClick={() => void submit("preview")}
-          disabled={busy !== null}
-        >
-          {busy === "preview" ? "Building preview…" : "Preview comment"}
-        </button>
-        <button
-          type="button"
-          className="button primary"
-          onClick={() => void submit("post")}
-          disabled={!canPost}
-        >
-          {busy === "post" ? "Posting…" : "Approve & post"}
-        </button>
-      </div>
 
-      {clientError ? (
-        <p className="result-error" role="alert">
-          {clientError}
-        </p>
-      ) : null}
-      {result && resultError ? (
-        <p className="result-error" role="alert">
-          Error (HTTP {result.status}): {resultError}
-        </p>
-      ) : null}
-      {result && !resultError ? (
-        <div className="result-box" aria-live="polite">
-          {alreadyPosted ? <p>This exact report was already posted.</p> : null}
-          {!alreadyPosted && dryRun ? (
-            <p>Dry run only — nothing was posted.</p>
-          ) : null}
-          {resultUrl ? (
-            <p>
-              Comment URL:{" "}
-              {resultUrl.startsWith("https://") ? (
-                <a href={resultUrl} target="_blank" rel="noreferrer">
-                  {resultUrl}
-                </a>
-              ) : (
-                <code>{resultUrl}</code>
-              )}
-            </p>
-          ) : null}
-          {preview ? (
-            <>
-              <h3>Comment preview</h3>
-              <pre className="markdown-preview">{preview}</pre>
-            </>
-          ) : null}
-        </div>
-      ) : null}
-    </section>
+        <Checkbox
+          checked={approved}
+          onChange={(event) => setApproved(event.currentTarget.checked)}
+          label="I have reviewed the report and approve posting this comment"
+        />
+
+        <Group gap="sm" wrap="wrap">
+          <Button
+            variant="light"
+            color="indigo"
+            leftSection={<Eye size={16} />}
+            onClick={() => void submit("preview")}
+            loading={busy === "preview"}
+            disabled={busy !== null}
+          >
+            Preview comment
+          </Button>
+          <Button
+            color="indigo"
+            leftSection={<Send size={16} />}
+            onClick={() => void submit("post")}
+            loading={busy === "post"}
+            disabled={!canPost}
+          >
+            Approve &amp; post
+          </Button>
+        </Group>
+
+        {clientError ? (
+          <Alert color="red" variant="light" icon={<AlertCircle size={17} />} role="alert">
+            {clientError}
+          </Alert>
+        ) : null}
+        {result && resultError ? (
+          <Alert color="red" variant="light" icon={<AlertCircle size={17} />} role="alert">
+            Error (HTTP {result.status}): {resultError}
+          </Alert>
+        ) : null}
+
+        {result && !resultError ? (
+          <Stack gap="sm" aria-live="polite">
+            {alreadyPosted ? (
+              <Alert
+                color="blue"
+                variant="light"
+                icon={<CheckCircle2 size={17} />}
+              >
+                This exact report was already posted.
+              </Alert>
+            ) : null}
+            {!alreadyPosted && dryRun ? (
+              <Alert
+                color="yellow"
+                variant="light"
+                icon={<Info size={17} />}
+              >
+                Dry run only — nothing was posted.
+              </Alert>
+            ) : null}
+            {resultUrl ? (
+              <Alert
+                color="teal"
+                variant="light"
+                icon={<CheckCircle2 size={17} />}
+              >
+                Comment URL:{" "}
+                {resultUrl.startsWith("https://") ? (
+                  <Anchor href={resultUrl} target="_blank" rel="noreferrer" size="sm">
+                    {resultUrl}
+                  </Anchor>
+                ) : (
+                  <Code>{resultUrl}</Code>
+                )}
+              </Alert>
+            ) : null}
+            {preview ? (
+              <Paper withBorder radius="md" p="sm" bg="var(--mantine-color-gray-0)">
+                <Stack gap="xs">
+                  <Text size="sm" fw={650}>
+                    Comment preview
+                  </Text>
+                  <ScrollArea.Autosize mah={420} type="auto" offsetScrollbars>
+                    <Code block className="quote-text" p="md">
+                      {preview}
+                    </Code>
+                  </ScrollArea.Autosize>
+                </Stack>
+              </Paper>
+            ) : null}
+          </Stack>
+        ) : null}
+      </Stack>
+    </Paper>
   );
 }

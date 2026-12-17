@@ -140,7 +140,7 @@ interface Claim {
 
 - TypeScript + Node 22+ + pnpm workspace + Vitest。
 - 模型：OpenAI-compatible Provider + `ScriptedModel`（离线测试用）。
-- 界面：CLI Markdown/JSON + `apps/web` 极简 Next.js 报告页（report viewer、证据弹层、人工批准评论 API；默认 dry-run，需要服务端 approval token 才 POST；不连数据库/登录/自动部署）。
+- 界面：CLI Markdown/JSON + `apps/web` 极简 Next.js 16 报告页，使用 Mantine 9（MIT）组件库与 lucide-react 图标（report viewer、证据弹层、人工批准评论 API；默认 dry-run，需要服务端 approval token 才 POST；不连数据库/登录/自动部署）。
 - GitHub Action：根目录 composite `action.yml`；本仓库 `.github/workflows/proofpr.yml` 使用 `pull_request_target` 只读执行 trusted base 的 `./trusted`，PR head 仅作数据，上传 artifact，不自动评论。
 - 存储：JSONL/本地文件或 SQLite；不引入云服务。
 - 规模红线：核心 `src/` ≤ 3,500–4,500 行（不含测试）、≤ 2 个 package、`docs/` ≤ 4 篇文档（另含根 README）。

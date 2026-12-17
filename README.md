@@ -3,7 +3,7 @@
 面向 AI 生成 Pull Request 的“声明 → 代码证据 → 文档影响”核查 Agent：合并前告诉审阅者，PR 描述与文档里的哪些话被代码支持、哪些被反驳、哪些证据不足，并给出可校验的 `path:line` 引用。
 
 > **当前阶段（2026-12-17）：P1 确定性内核、P2 语义 verifier / 评测框架、P3 报告页与 GitHub Action 已实现。**
-> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页、人工批准评论 API、只读 GitHub Action 和 10 个外部 PR 试跑记录。P0 数据许可/用户访谈、真实 hold-out 指标、P4 试点/发布尚未完成；synthetic 夹具和外部冒烟不是基准，当前没有可对外宣称的准确率数字。
+> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页（Mantine 9 + lucide-react 开源组件）、人工批准评论 API、只读 GitHub Action 和 10 个外部 PR 试跑记录。P0 数据许可/用户访谈、真实 hold-out 指标、P4 试点/发布尚未完成；synthetic 夹具和外部冒烟不是基准，当前没有可对外宣称的准确率数字。
 
 ## 为什么做
 

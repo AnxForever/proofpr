@@ -97,7 +97,7 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 
 ### 8.1 实现与验证
 
-- `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 报告页；粘贴/上传 CLI JSON 报告或加载 sample；claim 表、证据 `<dialog>` 弹层、汇总/预算/可折叠 trace；人工评论批准面板（checkbox + repo/PR 校验 + Preview/Approve & post）。
+- `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 报告页，UI 使用 Mantine 9（MIT 开源组件库：Paper/Card/Badge/Modal/Blockquote/Alert/Progress/Collapse 等）+ lucide-react 图标；粘贴/上传 CLI JSON 报告或加载 sample；claim 表、证据 Modal 弹层、汇总/预算/可折叠 trace；人工评论批准面板（checkbox + repo/PR 校验 + Preview/Approve & post）。
 - `apps/web/lib/comment-service.ts` + `app/api/comment/route.ts`：默认 preview/dry-run；真实 POST 需要服务端 `PROOFPR_ALLOW_COMMENTS=1` + `PROOFPR_GITHUB_TOKEN` + `PROOFPR_APPROVAL_TOKEN`，并在请求头提供匹配的 `x-proofpr-approval`；默认仅允许 loopback Host（除非 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`）；同源 Origin、JSON Content-Type、256 KiB 请求体上限；作者限定的分页 idempotency marker；65,000 字符评论上限；超时覆盖响应体读取；生成评论对不可信文本做 HTML/Markdown 转义与代码块保护。
 - `action.yml` + `.github/workflows/proofpr.yml`：composite 只读 Action；workflow 使用 `pull_request_target`，`./trusted`（base 代码）执行，PR head checkout 到 `pr-head` 仅作为数据（`persist-credentials: false`、`allow-unsafe-pr-checkout: true`，base commit 从 trusted 本地 fetch），权限仅 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动评论，第三方 actions 固定到 commit SHA。
 - `src/claims.ts`：外部试跑暴露的 `adds_api` 误报修复——必须出现 add-like 动词（含 `write`/`编写`/`完善`），不再把“changes output schema”等变化句误判为 `adds_api`。
