@@ -1,0 +1,9 @@
+name: Diagnostics
+
+on: push
+
+jobs:
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "actions-ok"
