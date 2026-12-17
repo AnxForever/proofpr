@@ -3,10 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Read-only PR claim and evidence checker (P1 deterministic core)",
+  "license": "MIT",
+  "description": "Read-only PR claim and evidence verifier SDK + MCP server for agents",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
   "bin": {
     "proofpr": "./dist/cli.js",
-    "proofpr-eval": "./dist/eval-cli.js"
+    "proofpr-eval": "./dist/eval-cli.js",
+    "proofpr-mcp": "./dist/mcp.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -15,11 +25,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "proofpr": "tsx src/cli.ts",
-    "eval": "tsx src/eval-cli.ts"
+    "eval": "tsx src/eval-cli.ts",
+    "mcp": "tsx src/mcp.ts"
   },
   "dependencies": {
-    "zod": "^4.6.7",
-    "typescript": "^5.9.3"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

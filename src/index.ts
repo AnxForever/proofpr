@@ -12,6 +12,7 @@ export * from "./journal.js";
 export * from "./paths.js";
 export * from "./report.js";
 export * from "./schema.js";
+export * from "./sdk.js";
 export * from "./tools.js";
 export * from "./verifier.js";
 export * from "./version.js";

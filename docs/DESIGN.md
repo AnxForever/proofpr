@@ -1,6 +1,6 @@
 # ProofPR 设计草稿（P0 v0.1）
 
-> 状态（2026-12-17）：P1/P2/P3 与 P4 本地 3 仓库试点/界面预览/90 秒演示/v0.1.0 本地候选已实现；P0 数据/用户验证与真实 hold-out 指标、P4 外部门（3–5 位外部反馈、真实采用、GitHub 公开发布）未完成。
+> 状态（2026-12-17）：插件优先的 MCP Server + SDK 已实现；P1/P2/P3 与 P4 本地 3 仓库试点/界面预览/90 秒演示/v0.1.0 本地候选保留为适配器与历史交付；P0 数据/用户验证与真实 hold-out 指标、P4 外部门（3–5 位外部反馈、真实采用、GitHub Release/远端 Action）未完成。
 > 语义核查采用 OpenAI-compatible verifier + 纯函数有界状态机；报告页默认只读/dry-run，真实发评论需要服务端显式启用 + approval token；GitHub Action 只读且不自动评论。
 > 本文件只定义“做什么、怎么判断对错”，不包含业务代码。
 
@@ -140,8 +140,9 @@ interface Claim {
 
 - TypeScript + Node 22+ + pnpm workspace + Vitest。
 - 模型：OpenAI-compatible Provider + `ScriptedModel`（离线测试用）。
+- 插件接口：`src/sdk.ts` 导出 `reviewPullRequest` / `reviewClaim` / `extractClaimsFromText` / `formatReviewReport`；`src/mcp.ts` 使用 `@modelcontextprotocol/sdk` 暴露只读 MCP tools（`review_pr_claims` / `verify_claim` / `extract_claims`）；CLI、报告页与 GitHub Action 是适配器。
 - 界面：CLI Markdown/JSON + `apps/web` 极简 Next.js 16 中文报告页，使用 Ant Design 6（MIT）组件库与 @ant-design/icons 图标（report viewer、证据弹层、人工批准评论 API；默认 dry-run，需要服务端 approval token 才 POST；不连数据库/登录/自动部署）。
-- GitHub Action：根目录 composite `action.yml`；本仓库 `.github/workflows/proofpr.yml` 使用 `pull_request_target` 只读执行 trusted base 的 `./trusted`，PR head 仅作数据，上传 artifact，不自动评论。
+- GitHub Action：根目录 composite `action.yml`；本仓库 `.github/workflows/proofpr.yml` 使用 `pull_request_target`，trusted base 检出到工作区根目录后 `uses: ./` 只读执行，PR head 仅作数据，上传 artifact，不自动评论。
 - 存储：JSONL/本地文件或 SQLite；不引入云服务。
 - 规模红线：核心 `src/` ≤ 3,500–4,500 行（不含测试）、≤ 2 个 package、`docs/` ≤ 4 篇文档（另含根 README）。
 

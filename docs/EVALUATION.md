@@ -99,7 +99,7 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 
 - `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 中文报告页，UI 使用 Ant Design 6.7.4（MIT：Layout/Card/Statistic/Tag/Modal/Descriptions/Progress/Collapse/Form/Input/Upload 等）+ @ant-design/icons 6.3.4（MIT），通过 `@ant-design/nextjs-registry` 接入 App Router，`ConfigProvider locale=zhCN`；粘贴/上传 CLI JSON 报告或加载示例；claim 列表、证据 Modal、汇总/预算/可折叠轨迹；人工评论批准面板（复选框 + repo/PR 校验 + 预览/批准并发布）。
 - `apps/web/lib/comment-service.ts` + `app/api/comment/route.ts`：默认 preview/dry-run；真实 POST 需要服务端 `PROOFPR_ALLOW_COMMENTS=1` + `PROOFPR_GITHUB_TOKEN` + `PROOFPR_APPROVAL_TOKEN`，并在请求头提供匹配的 `x-proofpr-approval`；默认仅允许 loopback Host（除非 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`）；同源 Origin、JSON Content-Type、256 KiB 请求体上限；作者限定的分页 idempotency marker；65,000 字符评论上限；超时覆盖响应体读取；生成评论对不可信文本做 HTML/Markdown 转义与代码块保护。
-- `action.yml` + `.github/workflows/proofpr.yml`：composite 只读 Action；workflow 使用 `pull_request_target`，`./trusted`（base 代码）执行，PR head checkout 到 `pr-head` 仅作为数据（`persist-credentials: false`、`allow-unsafe-pr-checkout: true`，base commit 从 trusted 本地 fetch），权限仅 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动评论，第三方 actions 固定到 commit SHA。
+- `action.yml` + `.github/workflows/proofpr.yml`：composite 只读 Action；workflow 使用 `pull_request_target`，base 代码检出到工作区根目录后 `uses: ./` 执行，PR head checkout 到 `pr-head` 仅作为数据（`persist-credentials: false`、`allow-unsafe-pr-checkout: true`，base commit 从 PR head 本地 fetch），权限仅 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动评论，第三方 actions 固定到 commit SHA。
 - `src/claims.ts`：外部试跑暴露的 `adds_api` 误报修复——必须出现 add-like 动词（含 `write`/`编写`/`完善`），不再把“changes output schema”等变化句误判为 `adds_api`。
 
 本机最终验证（2026-12-17）：
@@ -196,3 +196,27 @@ pnpm proofpr review --repo <repo> --base <base> --head <head> --with-model \
 - `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：exit 0；8/8 状态匹配。
 - `pnpm typecheck`、`pnpm build`、`NEXT_TELEMETRY_DISABLED=1 pnpm build:web`：通过。
 - 无头 Chrome：加载 sample、Preview dry-run、证据 Modal 均成功；截图见 `docs/screenshots/`。
+
+## 10. 插件优先：MCP Server + SDK（2026-12-17）
+
+### 10.1 实现
+
+- `src/sdk.ts`：新增高层 SDK `reviewPullRequest`、`reviewClaim`、`extractClaimsFromText`、`formatReviewReport`；复用 `LocalGitBackend` / `ReadOnlyTools` / `runReview`，no-write、无评论；`withModel` 才读取 `PROOFPR_LLM_API_KEY` / `DEEPSEEK_API_KEY`。
+- `src/mcp.ts`：官方 `@modelcontextprotocol/sdk@1.32.2` 的 `McpServer` + `StdioServerTransport`；注册只读工具 `review_pr_claims`、`verify_claim`、`extract_claims`，带 `readOnlyHint`、`destructiveHint: false`；参数用 zod 校验，错误作为 `isError` 工具结果返回；`package.json` 增加 `proofpr-mcp` bin、SDK `main/types/exports` 与 `pnpm mcp`。
+- `src/index.ts`：导出 `./sdk.js`；构建产物 `dist/index.js`、`dist/index.d.ts`、`dist/mcp.js`。
+- 工作流：README 改为插件优先；`C:\Users\34758\.omp\agent\AGENTS.md` 增加“插件优先与证据门（ProofPR）”，修正 Orca 残留为原生 omp + `write agent://<id>` / task；`verifier.md` 增加文档/PR 声明核查规则。
+- `tests/sdk.test.ts`：5 个测试（reviewPullRequest、reviewClaim、extractClaimsFromText、错误边界、格式化）；`tests/mcp.test.ts`：5 个测试（InMemoryTransport 列出只读工具、extract、review、verify、安全错误返回）。
+
+### 10.2 验证
+
+- `pnpm test`：19 个测试文件 / **300 passed**。
+- `pnpm typecheck`：根项目 + web 均 exit 0。
+- `pnpm build`：exit 0；`dist/index.js` 的 4 个 SDK 导出均为 function。
+- `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：exit 0，8/8 状态匹配，引用 3/3。
+- 实际 stdio 冒烟（`@modelcontextprotocol/sdk` 的 `StdioClientTransport` 启动 `dist/mcp.js`）：`listTools` 返回 `extract_claims`、`review_pr_claims`、`verify_claim`；`extract_claims` 返回 2 条 JSON ClaimDraft，`isError=false`。
+
+### 10.3 限制与后续
+
+- MCP 当前使用 `@modelcontextprotocol/sdk` 1.x 维护线（MCP 2025-11-25 规范）；升到 v2（`@modelcontextprotocol/server`）作为后续兼容性任务。
+- MCP server 尚未在 Magpie 中正式注册；AGENTS 已写明本地 stdio 命令 `node D:/proofpr/dist/mcp.js` 和证据门规则，注册后即可供各 agent 调用。
+- 外部反馈、真实采用与 GitHub Release 仍未完成；远端 Action `pull_request_target` 仍有 `startup_failure`（`push` 事件正常），临时验证 PR 和诊断 workflow 已关闭/清理。
