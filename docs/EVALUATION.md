@@ -214,9 +214,11 @@ pnpm proofpr review --repo <repo> --base <base> --head <head> --with-model \
 - `pnpm build`：exit 0；`dist/index.js` 的 4 个 SDK 导出均为 function。
 - `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：exit 0，8/8 状态匹配，引用 3/3。
 - 实际 stdio 冒烟（`@modelcontextprotocol/sdk` 的 `StdioClientTransport` 启动 `dist/mcp.js`）：`listTools` 返回 `extract_claims`、`review_pr_claims`、`verify_claim`；`extract_claims` 返回 2 条 JSON ClaimDraft，`isError=false`。
+- Magpie 注册：`magpie library mcp add proofpr --local agents=omp -- "C:/nvm4w/nodejs/node.exe" "D:/proofpr/dist/mcp.js"` 返回 `✓ written into omp`；`C:\Users\34758\.omp\agent\mcp.json` 包含 `proofpr`（command/args/env 已核对）。
+- omp 挂载实测：`o2ctl mcp mount proofpr ...` 后 `o2ctl mcp status proofpr` 显示 `connected`、3 个工具（`mcp__proofpr_extract_claims` / `mcp__proofpr_review_pr_claims` / `mcp__proofpr_verify_claim`）；实际调用 `review_pr_claims`（`D:/proofpr` 的 `5c3670f~1..5c3670f`）得到 summary `2 total / 1 supported / 1 insufficient`、预算 0 模型调用；`verify_claim`（quote `Updates README and design docs.`）得到 1 supported + `README.md:3` 证据。
 
 ### 10.3 限制与后续
 
 - MCP 当前使用 `@modelcontextprotocol/sdk` 1.x 维护线（MCP 2025-11-25 规范）；升到 v2（`@modelcontextprotocol/server`）作为后续兼容性任务。
-- MCP server 尚未在 Magpie 中正式注册；AGENTS 已写明本地 stdio 命令 `node D:/proofpr/dist/mcp.js` 和证据门规则，注册后即可供各 agent 调用。
+- MCP server 已在 Magpie 注册（`proofpr`，`--local`，agents=omp），并写入 `C:\Users\34758\.omp\agent\mcp.json`；当前 omp 会话已手动挂载验证 connected/3 tools，重启 omp 后会按 Magpie 配置自动加载。
 - 外部反馈、真实采用与 GitHub Release 仍未完成；远端 Action `pull_request_target` 仍有 `startup_failure`（`push` 事件正常），临时验证 PR 和诊断 workflow 已关闭/清理。

@@ -45,7 +45,7 @@ node D:/proofpr/dist/mcp.js
 }
 ```
 
-也可以把同一个 `node D:/proofpr/dist/mcp.js` 作为本地 stdio MCP server 注册到 Magpie。
+也可以把同一个 `node D:/proofpr/dist/mcp.js` 作为本地 stdio MCP server 注册到 Magpie。本机已用 `magpie library mcp add proofpr --local agents=omp -- "C:/nvm4w/nodejs/node.exe" "D:/proofpr/dist/mcp.js"` 注册，Magpie 写入 `C:\Users\34758\.omp\agent\mcp.json`；omp 重启后自动加载。
 
 暴露的工具：
 
