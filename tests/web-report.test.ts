@@ -15,11 +15,10 @@ function cloneSample(): ReviewReport {
 
 describe("sample report", () => {
   it("is clearly marked as sample/demo data and not a benchmark", () => {
-    const title = SAMPLE_REPORT_TITLE.toLowerCase();
-    expect(title).toContain("sample");
-    expect(title).toContain("demo");
-    expect(title).toContain("not a benchmark");
-    expect(SAMPLE_REPORT.warnings.join(" ").toLowerCase()).toContain("sample");
+    expect(SAMPLE_REPORT_TITLE).toContain("示例");
+    expect(SAMPLE_REPORT_TITLE).toContain("演示");
+    expect(SAMPLE_REPORT_TITLE).toContain("非基准");
+    expect(SAMPLE_REPORT.warnings.join(" ")).toContain("示例");
   });
 
   it("covers supported, contradicted, and insufficient_evidence claims", () => {

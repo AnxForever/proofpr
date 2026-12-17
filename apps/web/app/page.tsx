@@ -3,32 +3,29 @@
 import { useMemo, useState } from "react";
 import {
   Alert,
-  Badge,
   Button,
-  Code,
-  Container,
-  FileButton,
-  Group,
-  Paper,
-  Stack,
-  Text,
-  Textarea,
-  ThemeIcon,
-  Title,
-} from "@mantine/core";
-import {
-  Code as CodeIcon,
-  FileJson,
-  Info,
-  ShieldCheck,
-  Sparkles,
+  Card,
+  Flex,
+  Input,
+  Layout,
+  Space,
+  Tag,
+  Typography,
   Upload,
-} from "lucide-react";
+} from "antd";
+import {
+  ExperimentOutlined,
+  FileTextOutlined,
+  SafetyCertificateOutlined,
+  UploadOutlined,
+} from "@ant-design/icons";
 import { CommentPanel } from "../components/CommentPanel";
 import { ReportView } from "../components/ReportView";
 import { reportKey } from "../lib/report-key";
 import { parseReportJson } from "../lib/report-schema";
 import { SAMPLE_REPORT } from "../lib/sample-report";
+
+const { Header, Content } = Layout;
 
 export default function Page() {
   const [reportText, setReportText] = useState("");
@@ -51,7 +48,7 @@ export default function Page() {
     try {
       setReportText(await file.text());
     } catch {
-      setFileError("Could not read the selected file.");
+      setFileError("无法读取所选文件。");
     }
   }
 
@@ -61,133 +58,112 @@ export default function Page() {
   }
 
   return (
-    <main className="app-surface">
-      <Container size="lg">
-        <Stack gap="xl">
-          <Paper className="hero-panel" radius="xl" p={{ base: "lg", sm: "xl" }} withBorder shadow="sm">
-            <Group justify="space-between" align="flex-start" wrap="wrap" gap="lg">
-              <Stack gap="sm" maw={760}>
-                <Badge
-                  variant="light"
-                  color="indigo"
-                  leftSection={<Sparkles size={12} />}
-                  tt="uppercase"
-                  style={{ letterSpacing: "0.08em" }}
-                >
-                  ProofPR · report review
-                </Badge>
-                <Title order={1} fz={{ base: 30, sm: 42 }} lh={1.08} maw={720}>
-                  PR claim and evidence report
-                </Title>
-                <Text c="dimmed" size="lg" maw={680}>
-                  Paste a ProofPR JSON report or load the sample to inspect every
-                  claim, open its source evidence, and approve a PR comment only
-                  after review. GitHub tokens stay on the server.
-                </Text>
-                <Group gap="xs" mt="xs">
-                  <Badge variant="outline" color="gray" leftSection={<CodeIcon size={12} />}>
-                    Next.js + Mantine
-                  </Badge>
-                  <Badge variant="outline" color="gray" leftSection={<ShieldCheck size={12} />}>
-                    Read-only by default
-                  </Badge>
-                  <Badge variant="outline" color="gray">
-                    Evidence-backed
-                  </Badge>
-                </Group>
-              </Stack>
-              <ThemeIcon
-                className="brand-mark"
-                size={68}
-                radius="xl"
-                variant="gradient"
-                gradient={{ from: "indigo", to: "cyan", deg: 135 }}
-              >
-                <ShieldCheck size={36} />
-              </ThemeIcon>
-            </Group>
-          </Paper>
+    <Layout className="app-shell">
+      <Header
+        className="app-header"
+        style={{
+          background: "#ffffff",
+          borderBottom: "1px solid #f0f0f0",
+        }}
+      >
+        <div className="app-brand">
+          <SafetyCertificateOutlined style={{ color: "#1677ff", fontSize: 20 }} />
+          <span>ProofPR 报告审查</span>
+          <Tag color="blue" style={{ marginInlineStart: 4 }}>
+            本地演示
+          </Tag>
+        </div>
+        <Space size="middle">
+          <Typography.Text type="secondary">PR 声明与证据核查</Typography.Text>
+          <Tag>只读模式</Tag>
+        </Space>
+      </Header>
 
-          <Paper component="section" aria-labelledby="input-heading" radius="xl" p="lg" withBorder shadow="sm">
-            <Stack gap="md">
-              <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-                <Stack gap={2}>
-                  <Group gap="xs">
-                    <ThemeIcon variant="light" color="indigo" radius="md" size="md">
-                      <FileJson size={16} />
-                    </ThemeIcon>
-                    <Title order={3} id="input-heading">
-                      Report input
-                    </Title>
-                  </Group>
-                  <Text size="sm" c="dimmed">
-                    Use the JSON output produced by <Code>proofpr review --format json</Code>.
-                  </Text>
-                </Stack>
-                <Group gap="xs">
-                  <FileButton onChange={(file) => void handleFile(file)} accept=".json,application/json">
-                    {(props) => (
-                      <Button {...props} variant="default" leftSection={<Upload size={16} />}>
-                        Load JSON file
-                      </Button>
-                    )}
-                  </FileButton>
-                  <Button
-                    variant="light"
-                    color="indigo"
-                    leftSection={<Sparkles size={16} />}
-                    onClick={loadSample}
+      <Content>
+        <div className="app-content">
+          <Flex vertical gap="middle">
+            <div>
+              <Typography.Title level={3} style={{ marginBottom: 4 }}>
+                PR 声明与证据报告
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                粘贴 ProofPR JSON 报告或加载示例，逐条查看代码证据，确认后再批准提交 PR 评论。GitHub 令牌只保存在服务端。
+              </Typography.Text>
+            </div>
+
+            <Card
+              title={
+                <Space>
+                  <FileTextOutlined />
+                  报告输入
+                </Space>
+              }
+              extra={
+                <Space wrap>
+                  <Upload
+                    accept=".json,application/json"
+                    showUploadList={false}
+                    beforeUpload={(file) => {
+                      void handleFile(file);
+                      return false;
+                    }}
                   >
-                    Load sample report
+                    <Button icon={<UploadOutlined />}>加载 JSON 文件</Button>
+                  </Upload>
+                  <Button icon={<ExperimentOutlined />} onClick={loadSample}>
+                    加载示例报告
                   </Button>
-                </Group>
-              </Group>
+                </Space>
+              }
+            >
+              <Flex vertical gap="middle">
+                <div>
+                  <Typography.Text strong>报告 JSON</Typography.Text>
+                  <Typography.Text type="secondary" style={{ marginInlineStart: 8 }}>
+                    使用 <Typography.Text code>proofpr review --format json</Typography.Text> 的输出
+                  </Typography.Text>
+                </div>
+                <Input.TextArea
+                  id="report-json"
+                  className="json-textarea"
+                  value={reportText}
+                  onChange={(event) => setReportText(event.target.value)}
+                  placeholder='{"schemaVersion":"1", ...}'
+                  spellCheck={false}
+                  autoSize={{ minRows: 10, maxRows: 22 }}
+                />
+                {fileError ? <Alert type="error" showIcon message={fileError} /> : null}
+                {parsed && !parsed.ok ? (
+                  <Alert
+                    type="error"
+                    showIcon
+                    message="报告解析失败"
+                    description={parsed.error}
+                  />
+                ) : null}
+                {!parsed ? (
+                  <Alert
+                    type="info"
+                    showIcon
+                    message="加载示例报告"
+                    description="示例包含一条证据支持、一条证据反驳和一条证据不足的声明；仅用于界面演示，不是基准结果。"
+                  />
+                ) : null}
+              </Flex>
+            </Card>
 
-              <Textarea
-                id="report-json"
-                className="json-textarea"
-                label="Report JSON"
-                value={reportText}
-                onChange={(event) => setReportText(event.target.value)}
-                placeholder='{"schemaVersion":"1", ...}'
-                spellCheck={false}
-                minRows={10}
-                maxRows={22}
-                autosize
-                radius="md"
-              />
-
-              {fileError ? (
-                <Alert color="red" variant="light" role="alert">
-                  {fileError}
-                </Alert>
-              ) : null}
-              {parsed && !parsed.ok ? (
-                <Alert color="red" variant="light" role="alert">
-                  {parsed.error}
-                </Alert>
-              ) : null}
-              {!parsed ? (
-                <Alert color="indigo" variant="light" icon={<Info size={18} />}>
-                  Load the sample report to explore a supported, a contradicted,
-                  and an insufficient-evidence claim. The sample is demo data,
-                  not a benchmark.
-                </Alert>
-              ) : null}
-            </Stack>
-          </Paper>
-
-          {parsed && parsed.ok && currentReportKey ? (
-            <>
-              <ReportView key={`report-${currentReportKey}`} report={parsed.report} />
-              <CommentPanel
-                key={`comment-${currentReportKey}`}
-                report={parsed.report}
-              />
-            </>
-          ) : null}
-        </Stack>
-      </Container>
-    </main>
+            {parsed && parsed.ok && currentReportKey ? (
+              <>
+                <ReportView key={`report-${currentReportKey}`} report={parsed.report} />
+                <CommentPanel
+                  key={`comment-${currentReportKey}`}
+                  report={parsed.report}
+                />
+              </>
+            ) : null}
+          </Flex>
+        </div>
+      </Content>
+    </Layout>
   );
 }

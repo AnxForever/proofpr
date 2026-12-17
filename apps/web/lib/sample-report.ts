@@ -1,7 +1,7 @@
 import type { ReviewReport } from "./report-schema";
 
 export const SAMPLE_REPORT_TITLE =
-  "Sample / demo report (not a benchmark): Add /health endpoint and tests";
+  "示例 / 演示报告（非基准）：新增 /health 接口与测试";
 
 const BASE_SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
 const HEAD_SHA = "3f9c2a7d1e4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d";
@@ -31,7 +31,7 @@ export const SAMPLE_REPORT: ReviewReport = {
   claims: [
     {
       id: "sample-claim-1",
-      quote: "Adds a GET /health endpoint that returns service status.",
+      quote: "新增一个返回服务状态的 GET /health 接口。",
       kind: "adds_api",
       status: "supported",
       evidence: [
@@ -45,12 +45,12 @@ export const SAMPLE_REPORT: ReviewReport = {
         },
       ],
       rationale:
-        "The added route in src/server.ts defines GET /health and returns a JSON status payload.",
+        "src/server.ts 中新增的路由定义了 GET /health，并返回 JSON 格式的服务状态。",
       confidence: "high",
     },
     {
       id: "sample-claim-2",
-      quote: "Adds unit tests covering the new /health endpoint.",
+      quote: "新增覆盖 /health 接口的单元测试。",
       kind: "adds_tests",
       status: "contradicted",
       evidence: [
@@ -64,26 +64,26 @@ export const SAMPLE_REPORT: ReviewReport = {
         },
       ],
       rationale:
-        "The only added test exercises the existing /ready route and never calls /health.",
+        "唯一新增的测试只检查了已有的 /ready 路由，从未调用 /health。",
       confidence: "medium",
     },
     {
       id: "sample-claim-3",
-      quote: "Fixes the intermittent connection timeout during startup.",
+      quote: "修复启动期间的间歇性连接超时问题。",
       kind: "fixes",
       status: "insufficient_evidence",
       evidence: [],
       rationale:
-        "No semantic verifier was configured for this sample, so the fix claim could not be checked against behavioural evidence.",
+        "该示例没有配置语义核查器，无法将修复声明与运行时行为证据进行核对。",
       confidence: "low",
       reason: {
         code: "semantic_verifier_not_configured",
-        detail: "Demo report: semantic checking is disabled for this sample.",
+        detail: "演示报告：该示例禁用了语义核查。",
       },
     },
   ],
   warnings: [
-    "Sample / demo report: hand-written data for UI illustration only. Not a benchmark result.",
+    "示例 / 演示报告：仅为界面展示编写的数据，不是基准评测结果。",
   ],
   budget: {
     modelCalls: 0,
@@ -98,17 +98,17 @@ export const SAMPLE_REPORT: ReviewReport = {
     {
       type: "node",
       name: "load_diff",
-      detail: "Sample diff loaded (demo data).",
+      detail: "已加载示例 diff（演示数据）。",
     },
     {
       type: "node",
       name: "extract_claims",
-      detail: "3 sample claims extracted.",
+      detail: "提取到 3 条示例声明。",
     },
     {
       type: "node",
       name: "verify_claims",
-      detail: "Deterministic evidence checks only; no model calls.",
+      detail: "仅运行确定性证据检查，未调用模型。",
     },
   ],
 };

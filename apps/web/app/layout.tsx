@@ -1,38 +1,23 @@
-import "@mantine/core/styles.css";
+import "antd/dist/reset.css";
 import "./globals.css";
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { ColorSchemeScript, MantineProvider, createTheme } from "@mantine/core";
+import { AntdRegistry } from "@ant-design/nextjs-registry";
+import { Providers } from "./providers";
 
 export const metadata: Metadata = {
-  title: "ProofPR report review",
-  description:
-    "Review PR claims and evidence, then approve a ProofPR comment.",
+  title: "ProofPR 报告审查",
+  description: "审查 PR 声明与代码证据，人工确认后提交评论。",
 };
-
-const theme = createTheme({
-  primaryColor: "indigo",
-  defaultRadius: "md",
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-  headings: {
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-    fontWeight: "650",
-  },
-});
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <ColorSchemeScript defaultColorScheme="light" />
-      </head>
+    <html lang="zh-CN" suppressHydrationWarning>
       <body>
-        <MantineProvider theme={theme} defaultColorScheme="light">
-          {children}
-        </MantineProvider>
+        <AntdRegistry>
+          <Providers>{children}</Providers>
+        </AntdRegistry>
       </body>
     </html>
   );

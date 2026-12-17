@@ -3,7 +3,7 @@
 面向 AI 生成 Pull Request 的“声明 → 代码证据 → 文档影响”核查 Agent：合并前告诉审阅者，PR 描述与文档里的哪些话被代码支持、哪些被反驳、哪些证据不足，并给出可校验的 `path:line` 引用。
 
 > **当前阶段（2026-12-17）：P1 确定性内核、P2 语义 verifier / 评测框架、P3 报告页与 GitHub Action、P4 本地 3 仓库试点 / 界面预览 / 90 秒演示 / v0.1.0 本地候选已实现。**
-> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页（Mantine 9 + lucide-react 开源组件）、人工批准评论 API、只读 GitHub Action、10 个外部 PR 试跑记录和 3 个本地仓库试点。P0 数据许可/维护者访谈、真实 hold-out 指标、3–5 位外部反馈/真实采用与 GitHub 公开发布尚未完成；synthetic、外部冒烟和本地试点都不是基准，当前没有可对外宣称的准确率数字。
+> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简中文报告页（Ant Design 6 + @ant-design/icons 开源组件）、人工批准评论 API、只读 GitHub Action、10 个外部 PR 试跑记录和 3 个本地仓库试点。P0 数据许可/维护者访谈、真实 hold-out 指标、3–5 位外部反馈/真实采用与 GitHub 公开发布尚未完成；synthetic、外部冒烟和本地试点都不是基准，当前没有可对外宣称的准确率数字。
 
 ## 为什么做
 
@@ -42,14 +42,14 @@ pnpm --filter proofpr-web dev   # 本地报告页 http://localhost:3000
 - `--with-model` 开启真实语义 verifier：优先读 `PROOFPR_LLM_API_KEY`，否则回退 `DEEPSEEK_API_KEY`；`PROOFPR_LLM_MODEL`（默认 `deepseek-chat`）、`PROOFPR_LLM_BASE_URL`、`PROOFPR_LLM_ENDPOINT`、`PROOFPR_LLM_TIMEOUT_MS` 可选。未加 `--with-model` 时保持离线确定性模式。
 - `pnpm eval` 运行 JSONL 评测；`--with-model` 走真实模型，`--format json` 输出完整结果。synthetic 夹具与外部试跑结果记录在 [docs/EVALUATION.md](docs/EVALUATION.md)，不是真实基准。
 - 语义边界：`supported` / `contradicted` 必须有可校验的 `path:line + quote + commitSha`；未配置模型时，`refactor_only`、`fixes`、`other` 等声明输出 `insufficient_evidence` 并带原因。
-- 报告页在 `apps/web`（第二个 package）：粘贴/上传 CLI JSON 报告或加载 sample；提供证据弹层和人工评论批准面板。
+- 报告页在 `apps/web`（第二个 package）：粘贴/上传 CLI JSON 报告或加载示例；提供证据弹层和人工评论批准面板。
 - 发布评论默认 dry-run；需要服务端同时设置 `PROOFPR_ALLOW_COMMENTS=1`、`PROOFPR_GITHUB_TOKEN`、`PROOFPR_APPROVAL_TOKEN`，并在页面输入 approval token 后才会 POST；远端访问默认禁止，除非显式 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`。前端永远不接触 GitHub token。
-- 界面组件来自 Mantine 9（MIT）+ lucide-react（ISC），见 `apps/web/package.json`；`globals.css` 只保留 67 行布局/背景覆盖，不使用自绘基础表单或弹层。
+- 界面组件来自 Ant Design 6.7.4（MIT）+ @ant-design/icons 6.3.4（MIT），通过 `@ant-design/nextjs-registry` 接入 Next.js App Router，使用 `ConfigProvider locale=zhCN`，全站中文文案；见 `apps/web/package.json`。`globals.css` 仅保留 82 行布局/背景/等宽文本覆盖，不使用自绘基础表单或弹层。
 - GitHub Action：根目录 `action.yml`（composite，只读运行 CLI）与 `.github/workflows/proofpr.yml`（`pull_request_target`，`./trusted` base 代码执行，PR head 只作为数据；权限 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动发评论）。本仓库目前没有 git remote，远端 CI 待 P4 推送后验证。
 
 ## 界面预览
 
-<p align="center"><img src="docs/screenshots/report-page.png" alt="ProofPR 报告页：Mantine 组件、Claims、证据与审批面板" width="900"></p>
+<p align="center"><img src="docs/screenshots/report-page.png" alt="ProofPR 中文报告页：Ant Design 组件、声明、证据与审批面板" width="900"></p>
 
 <p align="center"><img src="docs/screenshots/evidence-modal.png" alt="ProofPR 证据详情 Modal" width="900"></p>
 

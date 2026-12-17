@@ -97,7 +97,7 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 
 ### 8.1 实现与验证
 
-- `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 报告页，UI 使用 Mantine 9（MIT 开源组件库：Paper/Card/Badge/Modal/Blockquote/Alert/Progress/Collapse 等）+ lucide-react 图标；粘贴/上传 CLI JSON 报告或加载 sample；claim 表、证据 Modal 弹层、汇总/预算/可折叠 trace；人工评论批准面板（checkbox + repo/PR 校验 + Preview/Approve & post）。
+- `apps/web`（第二个 workspace package，`proofpr-web`）：Next.js 16.5.2 App Router 中文报告页，UI 使用 Ant Design 6.7.4（MIT：Layout/Card/Statistic/Tag/Modal/Descriptions/Progress/Collapse/Form/Input/Upload 等）+ @ant-design/icons 6.3.4（MIT），通过 `@ant-design/nextjs-registry` 接入 App Router，`ConfigProvider locale=zhCN`；粘贴/上传 CLI JSON 报告或加载示例；claim 列表、证据 Modal、汇总/预算/可折叠轨迹；人工评论批准面板（复选框 + repo/PR 校验 + 预览/批准并发布）。
 - `apps/web/lib/comment-service.ts` + `app/api/comment/route.ts`：默认 preview/dry-run；真实 POST 需要服务端 `PROOFPR_ALLOW_COMMENTS=1` + `PROOFPR_GITHUB_TOKEN` + `PROOFPR_APPROVAL_TOKEN`，并在请求头提供匹配的 `x-proofpr-approval`；默认仅允许 loopback Host（除非 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`）；同源 Origin、JSON Content-Type、256 KiB 请求体上限；作者限定的分页 idempotency marker；65,000 字符评论上限；超时覆盖响应体读取；生成评论对不可信文本做 HTML/Markdown 转义与代码块保护。
 - `action.yml` + `.github/workflows/proofpr.yml`：composite 只读 Action；workflow 使用 `pull_request_target`，`./trusted`（base 代码）执行，PR head checkout 到 `pr-head` 仅作为数据（`persist-credentials: false`、`allow-unsafe-pr-checkout: true`，base commit 从 trusted 本地 fetch），权限仅 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动评论，第三方 actions 固定到 commit SHA。
 - `src/claims.ts`：外部试跑暴露的 `adds_api` 误报修复——必须出现 add-like 动词（含 `write`/`编写`/`完善`），不再把“changes output schema”等变化句误判为 `adds_api`。
@@ -181,6 +181,7 @@ pnpm proofpr review --repo <repo> --base <base> --head <head> --with-model \
 - README 新增界面预览（`docs/screenshots/report-page.png`、`docs/screenshots/evidence-modal.png`）、90 秒演示、P4 试点摘要和 MIT License 链接。
 - 新增根目录 `LICENSE`（MIT，Copyright 2026 AnxForever）。
 - 本地候选 tag：`v0.1.0`（仅本地；尚未推送 GitHub，等待 remote 配置与人工发布确认）。
+- 前端后续按用户反馈从 Mantine 改为 Ant Design，并完成中文界面；§9 的试点数据仍对应当时 `71d1855` 的 Mantine 版本，属于历史记录。
 - 90 秒演示命令写入 README；离线基线 `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：`statusAccuracy=1.000`、8/8 状态匹配、`citationValidRate=1.000`（3/3）、`avgFalsePositivesPerCase=0.000`、`avgModelCalls=0.00`（synthetic 夹具，不是基准）。
 
 ### 9.4 未关闭的 P4 门槛

@@ -4,38 +4,32 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import {
   Alert,
-  Badge,
-  Blockquote,
   Button,
   Card,
-  Code,
+  Col,
   Collapse,
-  CopyButton,
-  Group,
+  Descriptions,
+  Flex,
   List,
   Modal,
-  Paper,
   Progress,
-  ScrollArea,
-  SimpleGrid,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-} from "@mantine/core";
+  Row,
+  Space,
+  Statistic,
+  Tag,
+  Typography,
+} from "antd";
 import {
-  Activity,
-  AlertTriangle,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
-  Clock,
-  Eye,
-  FileText,
-  Gauge,
-  Quote,
-  XCircle,
-} from "lucide-react";
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  CopyOutlined,
+  DashboardOutlined,
+  ExclamationCircleOutlined,
+  EyeOutlined,
+  FileTextOutlined,
+  UnorderedListOutlined,
+} from "@ant-design/icons";
 import type {
   Claim,
   ClaimStatus,
@@ -48,20 +42,43 @@ const STATUS_META: Record<
   { label: string; color: string; icon: ReactNode }
 > = {
   supported: {
-    label: "Supported",
-    color: "teal",
-    icon: <CheckCircle2 size={13} />,
+    label: "证据支持",
+    color: "green",
+    icon: <CheckCircleOutlined />,
   },
   contradicted: {
-    label: "Contradicted",
+    label: "证据反驳",
     color: "red",
-    icon: <XCircle size={13} />,
+    icon: <CloseCircleOutlined />,
   },
   insufficient_evidence: {
-    label: "Insufficient evidence",
-    color: "yellow",
-    icon: <AlertTriangle size={13} />,
+    label: "证据不足",
+    color: "gold",
+    icon: <ExclamationCircleOutlined />,
   },
+};
+
+const KIND_LABELS: Record<string, string> = {
+  adds_api: "新增 API",
+  adds_tests: "新增测试",
+  fixes: "修复问题",
+  updates_docs: "更新文档",
+  refactor_only: "仅重构",
+  other: "其他",
+};
+
+const CONFIDENCE_LABELS: Record<string, string> = {
+  high: "高",
+  medium: "中",
+  low: "低",
+};
+
+const EVENT_TYPE_LABELS: Record<string, string> = {
+  node: "节点",
+  tool: "工具",
+  model: "模型",
+  warning: "警告",
+  error: "错误",
 };
 
 function evidenceLocation(evidence: EvidenceRef): string {
@@ -77,73 +94,97 @@ function percent(value: number, max: number): number {
   return Math.min(100, Math.max(0, (value / max) * 100));
 }
 
-function EvidenceDialog({
+function EvidenceModal({
   evidence,
   onClose,
 }: {
   evidence: EvidenceRef | null;
   onClose: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyQuote() {
+    if (!evidence) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(evidence.quote);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <Modal
-      opened={evidence !== null}
-      onClose={onClose}
-      title={
-        <Group gap="xs">
-          <ThemeIcon variant="light" color="indigo" radius="md" size="md">
-            <FileText size={16} />
-          </ThemeIcon>
-          <Text fw={650} id="evidence-dialog-title">
-            Evidence
-          </Text>
-        </Group>
-      }
-      size="lg"
+      open={evidence !== null}
+      onCancel={onClose}
+      footer={null}
+      width={760}
       centered
-      radius="lg"
-      aria-labelledby="evidence-dialog-title"
+      title={
+        <Space>
+          <FileTextOutlined />
+          证据详情
+        </Space>
+      }
     >
       {evidence ? (
-        <Stack gap="md">
-          <Group align="flex-start" gap="md" wrap="wrap">
-            <Stack gap={2}>
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
-                Location
-              </Text>
-              <Code>{evidenceLocation(evidence)}</Code>
-            </Stack>
-            <Stack gap={2} style={{ flex: 1, minWidth: 180 }}>
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
-                Commit
-              </Text>
-              <Code style={{ wordBreak: "break-all" }}>{evidence.commitSha}</Code>
-            </Stack>
-          </Group>
-          <Stack gap={6}>
-            <Group justify="space-between" align="center">
-              <Text size="xs" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
-                Quote
-              </Text>
-              <CopyButton value={evidence.quote} timeout={1500}>
-                {({ copied, copy }) => (
-                  <Button
-                    size="xs"
-                    variant="light"
-                    color={copied ? "teal" : "indigo"}
-                    onClick={copy}
-                  >
-                    {copied ? "Copied" : "Copy quote"}
-                  </Button>
-                )}
-              </CopyButton>
-            </Group>
-            <ScrollArea.Autosize mah={360} type="auto">
-              <Code block className="quote-text" p="md">
-                {evidence.quote}
-              </Code>
-            </ScrollArea.Autosize>
-          </Stack>
-        </Stack>
+        <Flex vertical gap="middle">
+          <Descriptions
+            column={1}
+            size="small"
+            bordered
+            items={[
+              {
+                key: "location",
+                label: "证据位置",
+                children: (
+                  <Typography.Text code>{evidenceLocation(evidence)}</Typography.Text>
+                ),
+              },
+              {
+                key: "commit",
+                label: "提交",
+                children: (
+                  <Typography.Text code style={{ wordBreak: "break-all" }}>
+                    {evidence.commitSha}
+                  </Typography.Text>
+                ),
+              },
+            ]}
+          />
+          <div>
+            <Flex
+              justify="space-between"
+              align="center"
+              style={{ marginBottom: 8 }}
+            >
+              <Typography.Text strong>引用片段</Typography.Text>
+              <Button
+                size="small"
+                icon={<CopyOutlined />}
+                onClick={() => void copyQuote()}
+              >
+                {copied ? "已复制" : "复制引用"}
+              </Button>
+            </Flex>
+            <pre
+              className="quote-text"
+              style={{
+                background: "#fafafa",
+                border: "1px solid #f0f0f0",
+                borderRadius: 6,
+                maxHeight: 360,
+                overflow: "auto",
+                padding: 12,
+              }}
+            >
+              {evidence.quote}
+            </pre>
+          </div>
+        </Flex>
       ) : null}
     </Modal>
   );
@@ -161,362 +202,307 @@ function ClaimCard({
   const status = STATUS_META[claim.status];
   return (
     <Card
-      component="article"
-      aria-labelledby={`claim-title-${index}`}
-      withBorder
-      shadow="xs"
-      radius="lg"
-      p="lg"
+      size="small"
+      style={{ marginBottom: 12 }}
+      title={
+        <Space wrap>
+          <Tag color={status.color} icon={status.icon}>
+            {status.label}
+          </Tag>
+          <Typography.Text strong>声明 {index + 1}</Typography.Text>
+          <Typography.Text code type="secondary">
+            {claim.id}
+          </Typography.Text>
+        </Space>
+      }
+      extra={
+        <Space wrap>
+          <Tag>{KIND_LABELS[claim.kind] ?? claim.kind}</Tag>
+          <Tag>置信度：{CONFIDENCE_LABELS[claim.confidence] ?? claim.confidence}</Tag>
+        </Space>
+      }
     >
-      <Stack gap="md">
-        <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-          <Group gap="sm">
-            <ThemeIcon variant="light" color="gray" radius="md">
-              <FileText size={17} />
-            </ThemeIcon>
-            <Stack gap={0}>
-              <Text fw={650} id={`claim-title-${index}`}>
-                Claim {index + 1}
-              </Text>
-              <Text size="xs" c="dimmed">
-                {claim.id}
-              </Text>
-            </Stack>
-          </Group>
-          <Group gap={6}>
-            <Badge
-              color={status.color}
-              variant="light"
-              leftSection={status.icon}
-              tt="none"
+      <div className="claim-quote">{claim.quote}</div>
+      <Typography.Paragraph style={{ margin: "12px 0" }}>
+        <Typography.Text strong>判定依据：</Typography.Text>
+        {claim.rationale}
+      </Typography.Paragraph>
+
+      {claim.reason ? (
+        <Alert
+          style={{ marginBottom: 12 }}
+          type={claim.status === "insufficient_evidence" ? "warning" : "info"}
+          showIcon
+          message="原因"
+          description={
+            <Space wrap>
+              <Typography.Text code>{claim.reason.code}</Typography.Text>
+              {claim.reason.detail ? <span>{claim.reason.detail}</span> : null}
+            </Space>
+          }
+        />
+      ) : null}
+
+      {claim.evidence.length > 0 ? (
+        <List
+          size="small"
+          bordered
+          header={<Typography.Text strong>证据引用</Typography.Text>}
+          dataSource={claim.evidence}
+          renderItem={(evidence, evidenceIndex) => (
+            <List.Item
+              key={`${evidence.path}-${evidence.lineStart}-${evidenceIndex}`}
+              actions={[
+                <Button
+                  key="view"
+                  type="link"
+                  size="small"
+                  icon={<EyeOutlined />}
+                  aria-label={`查看声明 ${index + 1} 的证据：${evidenceLocation(evidence)}`}
+                  onClick={() => onShowEvidence(evidence)}
+                >
+                  查看证据
+                </Button>,
+              ]}
             >
-              {status.label}
-            </Badge>
-            <Badge color="gray" variant="outline" tt="none">
-              {claim.kind}
-            </Badge>
-            <Badge color="gray" variant="dot" tt="none">
-              confidence {claim.confidence}
-            </Badge>
-          </Group>
-        </Group>
-
-        <Blockquote color="indigo" radius="md" icon={<Quote size={17} />}>
-          {claim.quote}
-        </Blockquote>
-
-        <Stack gap="xs">
-          <Text size="sm">
-            <Text span fw={650}>
-              Rationale:{" "}
-            </Text>
-            {claim.rationale}
-          </Text>
-          {claim.reason ? (
-            <Alert
-              color={claim.status === "insufficient_evidence" ? "yellow" : "gray"}
-              variant="light"
-              title="Reason"
-              icon={<AlertTriangle size={16} />}
-            >
-              <Group gap="xs" align="flex-start">
-                <Code>{claim.reason.code}</Code>
-                {claim.reason.detail ? (
-                  <Text size="sm" style={{ flex: 1 }}>
-                    {claim.reason.detail}
-                  </Text>
-                ) : null}
-              </Group>
-            </Alert>
-          ) : null}
-        </Stack>
-
-        {claim.evidence.length > 0 ? (
-          <Stack gap="xs">
-            <Text size="xs" fw={650} c="dimmed" tt="uppercase" style={{ letterSpacing: "0.06em" }}>
-              Evidence
-            </Text>
-            {claim.evidence.map((evidence, evidenceIndex) => (
-              <Paper
-                key={`${evidence.path}-${evidence.lineStart}-${evidenceIndex}`}
-                withBorder
-                radius="md"
-                p="sm"
-                bg="var(--mantine-color-gray-0)"
-              >
-                <Group justify="space-between" align="center" wrap="wrap" gap="xs">
-                  <Code style={{ wordBreak: "break-all" }}>
-                    {evidenceLocation(evidence)}
-                  </Code>
-                  <Button
-                    size="xs"
-                    variant="light"
-                    color="indigo"
-                    leftSection={<Eye size={14} />}
-                    aria-label={`View evidence for claim ${index + 1}: ${evidenceLocation(evidence)}`}
-                    onClick={() => onShowEvidence(evidence)}
-                  >
-                    View evidence
-                  </Button>
-                </Group>
-                <Text size="xs" c="dimmed" mt="xs" className="quote-text" lineClamp={2}>
+              <Flex vertical gap={4} style={{ minWidth: 0, width: "100%" }}>
+                <Typography.Text code style={{ wordBreak: "break-all" }}>
+                  {evidenceLocation(evidence)}
+                </Typography.Text>
+                <Typography.Paragraph
+                  ellipsis={{ rows: 2 }}
+                  style={{
+                    fontFamily: "monospace",
+                    fontSize: 12,
+                    margin: 0,
+                  }}
+                >
                   {evidence.quote}
-                </Text>
-              </Paper>
-            ))}
-          </Stack>
-        ) : (
-          <Text size="sm" c="dimmed">
-            No evidence references for this claim.
-          </Text>
-        )}
-      </Stack>
+                </Typography.Paragraph>
+              </Flex>
+            </List.Item>
+          )}
+        />
+      ) : (
+        <Typography.Text type="secondary">该声明没有证据引用。</Typography.Text>
+      )}
     </Card>
   );
 }
 
 export function ReportView({ report }: { report: ReviewReport }) {
   const [activeEvidence, setActiveEvidence] = useState<EvidenceRef | null>(null);
-  const [traceOpen, setTraceOpen] = useState(false);
   const { summary, budget, input } = report;
 
-  const stats = [
-    {
-      label: "Total claims",
-      value: summary.total,
-      color: "indigo",
-      icon: <FileText size={17} />,
-    },
-    {
-      label: "Supported",
-      value: summary.supported,
-      color: "teal",
-      icon: <CheckCircle2 size={17} />,
-    },
-    {
-      label: "Contradicted",
-      value: summary.contradicted,
-      color: "red",
-      icon: <XCircle size={17} />,
-    },
-    {
-      label: "Insufficient evidence",
-      value: summary.insufficient,
-      color: "yellow",
-      icon: <AlertTriangle size={17} />,
-    },
-  ];
-
   return (
-    <Stack gap="lg" className="report-view">
-      <Paper component="section" aria-labelledby="report-heading" radius="xl" p="lg" withBorder shadow="sm">
-        <Stack gap="sm">
-          <Group justify="space-between" align="flex-start" wrap="wrap" gap="sm">
-            <Stack gap={2}>
-              <Text size="xs" fw={650} c="indigo" tt="uppercase" style={{ letterSpacing: "0.08em" }}>
-                Report
-              </Text>
-              <Title order={2} id="report-heading" fz={{ base: 22, sm: 28 }} lh={1.2}>
-                {input.title || "(untitled PR)"}
-              </Title>
-            </Stack>
-            <Badge variant="light" color="indigo" leftSection={<Activity size={13} />}>
-              ProofPR {report.generator.version}
-            </Badge>
-          </Group>
-          <Group gap="xs" c="dimmed">
-            <Badge variant="outline" color="gray" leftSection={<Clock size={12} />}>
-              <Code>{input.baseSha.slice(0, 7)}</Code>
-            </Badge>
-            <Text size="sm">to</Text>
-            <Badge variant="outline" color="gray">
-              <Code>{input.headSha.slice(0, 7)}</Code>
-            </Badge>
-            {input.prUrl ? (
-              <Text size="sm" c="dimmed" truncate>
-                {input.prUrl}
-              </Text>
-            ) : null}
-          </Group>
-          {report.warnings.length > 0 ? (
-            <Alert
-              color="yellow"
-              variant="light"
-              title="Warnings"
-              icon={<AlertTriangle size={17} />}
-              aria-label="Report warnings"
+    <Flex vertical gap="middle">
+      <Card
+        title={
+          <Space>
+            <FileTextOutlined />
+            报告概览
+          </Space>
+        }
+        extra={<Tag color="blue">ProofPR {report.generator.version}</Tag>}
+      >
+        <Typography.Title level={4} style={{ marginTop: 0 }}>
+          {input.title || "（无标题 PR）"}
+        </Typography.Title>
+        <Space wrap size={[8, 4]}>
+          <ClockCircleOutlined style={{ color: "#8c8c8c" }} />
+          <Typography.Text type="secondary">修订</Typography.Text>
+          <Typography.Text code>{input.baseSha.slice(0, 7)}</Typography.Text>
+          <Typography.Text type="secondary">→</Typography.Text>
+          <Typography.Text code>{input.headSha.slice(0, 7)}</Typography.Text>
+          {input.prUrl ? (
+            <Typography.Text
+              type="secondary"
+              ellipsis
+              style={{ maxWidth: 420 }}
             >
-              <List size="sm" spacing={2}>
-                {report.warnings.map((warning, index) => (
-                  <List.Item key={index}>{warning}</List.Item>
-                ))}
-              </List>
-            </Alert>
+              {input.prUrl}
+            </Typography.Text>
           ) : null}
-        </Stack>
-      </Paper>
+        </Space>
+        {report.warnings.length > 0 ? (
+          <Alert
+            style={{ marginTop: 12 }}
+            type="warning"
+            showIcon
+            message="报告警告"
+            description={
+              <ul style={{ margin: 0, paddingInlineStart: 18 }}>
+                {report.warnings.map((warning, index) => (
+                  <li key={index}>{warning}</li>
+                ))}
+              </ul>
+            }
+          />
+        ) : null}
+      </Card>
 
-      <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
-        {stats.map((stat) => (
-          <Paper key={stat.label} withBorder radius="lg" p="md" shadow="xs">
-            <Group justify="space-between" align="flex-start" gap="xs">
-              <Stack gap={2}>
-                <Text size="xs" c="dimmed" fw={600} tt="uppercase" style={{ letterSpacing: "0.05em" }}>
-                  {stat.label}
-                </Text>
-                <Text fz={28} fw={700} lh={1.1}>
-                  {stat.value}
-                </Text>
-              </Stack>
-              <ThemeIcon variant="light" color={stat.color} radius="md">
-                {stat.icon}
-              </ThemeIcon>
-            </Group>
-          </Paper>
-        ))}
-      </SimpleGrid>
+      <Row gutter={[12, 12]}>
+        <Col xs={12} md={6}>
+          <Card size="small">
+            <Statistic title="声明总数" value={summary.total} />
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card size="small">
+            <Statistic
+              title="证据支持"
+              value={summary.supported}
+              valueStyle={{ color: "#389e0d" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card size="small">
+            <Statistic
+              title="证据反驳"
+              value={summary.contradicted}
+              valueStyle={{ color: "#cf1322" }}
+            />
+          </Card>
+        </Col>
+        <Col xs={12} md={6}>
+          <Card size="small">
+            <Statistic
+              title="证据不足"
+              value={summary.insufficient}
+              valueStyle={{ color: "#d48806" }}
+            />
+          </Card>
+        </Col>
+      </Row>
 
-      <Paper component="section" aria-labelledby="claims-heading" radius="xl" p="lg" withBorder shadow="sm">
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <Title order={3} id="claims-heading">
-              Claims
-            </Title>
-            <Badge variant="light" color="gray">
-              {report.claims.length} total
-            </Badge>
-          </Group>
-          {report.claims.length === 0 ? (
-            <Text c="dimmed">No claims were extracted from this PR.</Text>
-          ) : (
-            <Stack gap="md">
-              {report.claims.map((claim, index) => (
-                <ClaimCard
-                  key={claim.id}
-                  claim={claim}
-                  index={index}
-                  onShowEvidence={setActiveEvidence}
-                />
-              ))}
-            </Stack>
-          )}
-        </Stack>
-      </Paper>
+      <Card
+        title={
+          <Space>
+            <FileTextOutlined />
+            声明列表
+            <Tag>{report.claims.length} 条</Tag>
+          </Space>
+        }
+      >
+        {report.claims.length === 0 ? (
+          <Typography.Text type="secondary">
+            未能从该 PR 中提取到声明。
+          </Typography.Text>
+        ) : (
+          report.claims.map((claim, index) => (
+            <ClaimCard
+              key={claim.id}
+              claim={claim}
+              index={index}
+              onShowEvidence={setActiveEvidence}
+            />
+          ))
+        )}
+      </Card>
 
-      <Paper component="section" aria-labelledby="budget-heading" radius="xl" p="lg" withBorder shadow="sm">
-        <Stack gap="md">
-          <Group justify="space-between" align="center">
-            <Group gap="xs">
-              <ThemeIcon variant="light" color="indigo" radius="md" size="md">
-                <Gauge size={16} />
-              </ThemeIcon>
-              <Title order={3} id="budget-heading">
-                Budget
-              </Title>
-            </Group>
-            <Badge color={budget.exhausted ? "red" : "teal"} variant="light">
-              {budget.exhausted ? "Exhausted" : "Within budget"}
-            </Badge>
-          </Group>
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-            <Stack gap={6}>
-              <Group justify="space-between" gap="xs">
-                <Text size="sm" fw={600} c="dimmed">
-                  Model calls
-                </Text>
-                <Text size="sm" fw={650}>
-                  {budget.modelCalls} / {budget.maxModelCalls}
-                </Text>
-              </Group>
-              <Progress value={percent(budget.modelCalls, budget.maxModelCalls)} color="indigo" radius="xl" />
-            </Stack>
-            <Stack gap={6}>
-              <Group justify="space-between" gap="xs">
-                <Text size="sm" fw={600} c="dimmed">
-                  Tokens
-                </Text>
-                <Text size="sm" fw={650}>
-                  {budget.tokensUsed} / {budget.maxTokens}
-                </Text>
-              </Group>
-              <Progress value={percent(budget.tokensUsed, budget.maxTokens)} color="cyan" radius="xl" />
-            </Stack>
-            <Stack gap={6}>
-              <Group justify="space-between" gap="xs">
-                <Text size="sm" fw={600} c="dimmed">
-                  Reflections
-                </Text>
-                <Text size="sm" fw={650}>
-                  {budget.reflectionCount} / {budget.maxReflections}
-                </Text>
-              </Group>
-              <Progress
-                value={percent(budget.reflectionCount, budget.maxReflections)}
-                color="grape"
-                radius="xl"
-              />
-            </Stack>
-          </SimpleGrid>
-        </Stack>
-      </Paper>
+      <Card
+        title={
+          <Space>
+            <DashboardOutlined />
+            预算使用
+          </Space>
+        }
+        extra={
+          <Tag color={budget.exhausted ? "red" : "green"}>
+            {budget.exhausted ? "已耗尽" : "预算内"}
+          </Tag>
+        }
+      >
+        <Row gutter={[16, 16]}>
+          <Col xs={24} md={8}>
+            <Flex justify="space-between">
+              <Typography.Text type="secondary">模型调用</Typography.Text>
+              <Typography.Text strong>
+                {budget.modelCalls} / {budget.maxModelCalls}
+              </Typography.Text>
+            </Flex>
+            <Progress
+              percent={percent(budget.modelCalls, budget.maxModelCalls)}
+              showInfo={false}
+              strokeColor="#1677ff"
+            />
+          </Col>
+          <Col xs={24} md={8}>
+            <Flex justify="space-between">
+              <Typography.Text type="secondary">Token 用量</Typography.Text>
+              <Typography.Text strong>
+                {budget.tokensUsed} / {budget.maxTokens}
+              </Typography.Text>
+            </Flex>
+            <Progress
+              percent={percent(budget.tokensUsed, budget.maxTokens)}
+              showInfo={false}
+              strokeColor="#13c2c2"
+            />
+          </Col>
+          <Col xs={24} md={8}>
+            <Flex justify="space-between">
+              <Typography.Text type="secondary">反思次数</Typography.Text>
+              <Typography.Text strong>
+                {budget.reflectionCount} / {budget.maxReflections}
+              </Typography.Text>
+            </Flex>
+            <Progress
+              percent={percent(budget.reflectionCount, budget.maxReflections)}
+              showInfo={false}
+              strokeColor="#722ed1"
+            />
+          </Col>
+        </Row>
+      </Card>
 
-      <Paper component="section" aria-labelledby="trace-heading" radius="xl" p="lg" withBorder shadow="sm">
-        <Stack gap="sm">
-          <Group justify="space-between" align="center" wrap="wrap">
-            <Group gap="xs">
-              <ThemeIcon variant="light" color="gray" radius="md" size="md">
-                <Activity size={16} />
-              </ThemeIcon>
-              <Title order={3} id="trace-heading">
-                Trace
-              </Title>
-              <Badge variant="light" color="gray">
-                {report.trace.length} events
-              </Badge>
-            </Group>
-            <Button
-              variant="subtle"
-              color="gray"
-              size="sm"
-              rightSection={
-                traceOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />
-              }
-              onClick={() => setTraceOpen((value) => !value)}
-            >
-              {traceOpen ? "Hide trace" : "Show trace"}
-            </Button>
-          </Group>
-          <Collapse expanded={traceOpen}>
-            {report.trace.length === 0 ? (
-              <Text c="dimmed" size="sm">
-                No trace events recorded.
-              </Text>
-            ) : (
-              <ScrollArea.Autosize mah={420} type="auto" offsetScrollbars>
-                <ol className="trace-list">
-                  {report.trace.map((event, index) => (
-                    <li key={index}>
-                      <Group gap="xs" wrap="nowrap" align="flex-start">
-                        <Badge variant="light" color="gray" size="xs" tt="none">
-                          {event.type}
-                        </Badge>
-                        <Code>{event.name}</Code>
-                        {event.detail ? (
-                          <Text size="xs" c="dimmed" style={{ wordBreak: "break-word" }}>
-                            {event.detail}
-                          </Text>
-                        ) : null}
-                      </Group>
-                    </li>
-                  ))}
-                </ol>
-              </ScrollArea.Autosize>
-            )}
-          </Collapse>
-        </Stack>
-      </Paper>
+      <Card
+        title={
+          <Space>
+            <UnorderedListOutlined />
+            执行轨迹
+            <Tag>{report.trace.length} 条</Tag>
+          </Space>
+        }
+      >
+        {report.trace.length === 0 ? (
+          <Typography.Text type="secondary">没有记录执行轨迹。</Typography.Text>
+        ) : (
+          <Collapse
+            items={[
+              {
+                key: "trace",
+                label: `查看执行轨迹（${report.trace.length} 条事件）`,
+                children: (
+                  <List
+                    size="small"
+                    dataSource={report.trace}
+                    renderItem={(event, index) => (
+                      <List.Item key={index}>
+                        <Space wrap>
+                          <Tag>{EVENT_TYPE_LABELS[event.type] ?? event.type}</Tag>
+                          <Typography.Text code>{event.name}</Typography.Text>
+                          {event.detail ? (
+                            <Typography.Text type="secondary">
+                              {event.detail}
+                            </Typography.Text>
+                          ) : null}
+                        </Space>
+                      </List.Item>
+                    )}
+                  />
+                ),
+              },
+            ]}
+          />
+        )}
+      </Card>
 
-      <EvidenceDialog evidence={activeEvidence} onClose={() => setActiveEvidence(null)} />
-    </Stack>
+      <EvidenceModal
+        evidence={activeEvidence}
+        onClose={() => setActiveEvidence(null)}
+      />
+    </Flex>
   );
 }

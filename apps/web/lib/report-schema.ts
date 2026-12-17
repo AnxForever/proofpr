@@ -53,7 +53,7 @@ export const InsufficientReasonCodeSchema = z.enum(INSUFFICIENT_REASON_CODES);
 
 export const EvidenceRefSchema = z
   .object({
-    path: z.string().min(1).refine(isSafeRepoPath, "evidence path must be a safe relative path"),
+    path: z.string().min(1).refine(isSafeRepoPath, "证据路径必须是安全的相对路径"),
     lineStart: z.number().int().positive(),
     lineEnd: z.number().int().positive(),
     quote: z.string().min(1),
@@ -64,7 +64,7 @@ export const EvidenceRefSchema = z
       context.addIssue({
         code: "custom",
         path: ["lineEnd"],
-        message: "lineEnd must be greater than or equal to lineStart",
+        message: "lineEnd 必须大于或等于 lineStart",
       });
     }
   });
@@ -90,14 +90,14 @@ export const ClaimSchema = z
       context.addIssue({
         code: "custom",
         path: ["evidence"],
-        message: `${claim.status} claims require at least one evidence reference`,
+        message: `${claim.status} 声明至少需要一条证据引用`,
       });
     }
     if (claim.status === "insufficient_evidence" && !claim.reason) {
       context.addIssue({
         code: "custom",
         path: ["reason"],
-        message: "insufficient_evidence claims require a reason",
+        message: "insufficient_evidence 声明必须提供 reason",
       });
     }
   });
@@ -179,7 +179,7 @@ export const ReviewReportSchema = z
       context.addIssue({
         code: "custom",
         path: ["summary"],
-        message: "summary counts must match claims",
+        message: "summary 计数必须与 claims 一致",
       });
     }
   });
@@ -217,17 +217,17 @@ function formatIssues(error: z.ZodError): string {
  */
 export function parseReportJson(text: string): ParseReportResult {
   if (typeof text !== "string" || text.trim().length === 0) {
-    return { ok: false, error: "Report JSON is empty." };
+    return { ok: false, error: "报告 JSON 为空。" };
   }
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    return { ok: false, error: "Report is not valid JSON." };
+    return { ok: false, error: "报告不是有效的 JSON。" };
   }
   const parsed = ReviewReportSchema.safeParse(data);
   if (!parsed.success) {
-    return { ok: false, error: `Invalid report: ${formatIssues(parsed.error)}` };
+    return { ok: false, error: `报告格式无效：${formatIssues(parsed.error)}` };
   }
   return { ok: true, report: parsed.data };
 }
