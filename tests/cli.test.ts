@@ -54,6 +54,29 @@ describe("parseCliArgs", () => {
     }
   });
 
+  it("parses the --with-model boolean flag", () => {
+    const parsed = parseCliArgs([
+      "review",
+      "--repo",
+      "D:/repo",
+      "--base",
+      "base",
+      "--head",
+      "head",
+      "--with-model",
+    ]);
+    expect(parsed).toMatchObject({
+      kind: "review",
+      options: { withModel: true },
+    });
+  });
+
+  it("documents the model flag in help", () => {
+    expect(HELP_TEXT).toContain("--with-model");
+    expect(HELP_TEXT).toContain("PROOFPR_LLM_*");
+    expect(HELP_TEXT).toContain("DEEPSEEK_API_KEY");
+  });
+
   it("parses all optional flags", () => {
     const parsed = parseCliArgs([
       "review",
@@ -104,6 +127,23 @@ describe("parseCliArgs", () => {
         "x",
       ])
     ).toThrow("unknown option: --nope");
+  });
+
+  it("rejects prototype-named arguments", () => {
+    for (const option of ["toString", "constructor", "__proto__"]) {
+      expect(() =>
+        parseCliArgs([
+          "review",
+          "--repo",
+          "r",
+          "--base",
+          "a",
+          "--head",
+          "b",
+          option,
+        ])
+      ).toThrow(`unknown option: ${option}`);
+    }
   });
 
   it("rejects missing flag values", () => {
@@ -201,5 +241,32 @@ describe("main", () => {
     });
     expect(code).toBe(1);
     expect(err).toContain("ProofPR error: --repo is required");
+  });
+
+  it("refuses --with-model when no provider key is configured", async () => {
+    let err = "";
+    const code = await main(
+      [
+        "review",
+        "--repo",
+        "missing-repo",
+        "--base",
+        "a",
+        "--head",
+        "b",
+        "--with-model",
+      ],
+      {
+        stdout: () => {},
+        stderr: (text) => {
+          err += text;
+        },
+        env: {},
+      }
+    );
+    expect(code).toBe(1);
+    expect(err).toContain(
+      "--with-model requires PROOFPR_LLM_API_KEY or DEEPSEEK_API_KEY"
+    );
   });
 });

@@ -6,10 +6,12 @@ import { BudgetTracker } from "./budget.js";
 import { LocalGitBackend } from "./git.js";
 import { runReview } from "./graph.js";
 import { RunJournal } from "./journal.js";
+import { createOpenAiCompatibleVerifierFromEnv } from "./llm-verifier.js";
 import { renderReport } from "./report.js";
 import { ReadOnlyTools } from "./tools.js";
+import type { SemanticVerifier } from "./verifier.js";
 
-export const HELP_TEXT = `ProofPR — read-only PR claim evidence checker (P1)
+export const HELP_TEXT = `ProofPR — read-only PR claim evidence checker
 
 Usage:
   proofpr review --repo <path> --base <ref> --head <ref> [options]
@@ -22,15 +24,16 @@ Options:
   --body <text>          PR body (default: head commit body)
   --body-file <path>     Read PR body from a UTF-8 file
   --pr-url <url>         Optional PR URL recorded in the report
+  --with-model           Use OpenAI-compatible verifier from PROOFPR_LLM_* / DEEPSEEK_API_KEY
   --format <format>      markdown (default) or json
   --out <path>           Write report to a file instead of stdout
   --max-claims <n>       Maximum claims to extract (default: 12)
   -h, --help             Show this help
 
 Boundary:
-  P1 is deterministic and offline. It does not call a model, run repository
-  code, modify files, or post PR comments. Semantic claims are reported as
-  insufficient_evidence with their reason.
+  Without --with-model, the CLI is deterministic and offline. With --with-model,
+  semantic claims are sent to the configured OpenAI-compatible endpoint; the
+  CLI still does not run repository code, modify files, or post PR comments.
 `;
 
 export interface ReviewCliOptions {
@@ -44,6 +47,7 @@ export interface ReviewCliOptions {
   format: "markdown" | "json";
   out?: string;
   maxClaims?: number;
+  withModel?: boolean;
 }
 
 export type ParsedCli =
@@ -70,11 +74,18 @@ const FLAGS_WITH_VALUE: Record<string, true> = {
   "--max-claims": true,
 };
 
+const FLAGS_WITHOUT_VALUE: Record<string, true> = {
+  "--with-model": true,
+};
+
 export function parseCliArgs(argv: string[]): ParsedCli {
   if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
     return { kind: "help" };
   }
   const args = [...argv];
+  if (args[0] === "--") {
+    args.shift();
+  }
   if (args[0] === "review") {
     args.shift();
   } else if (args[0]?.startsWith("-")) {
@@ -86,7 +97,11 @@ export function parseCliArgs(argv: string[]): ParsedCli {
   const values = new Map<string, string>();
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index]!;
-    if (!FLAGS_WITH_VALUE[flag]) {
+    if (Object.hasOwn(FLAGS_WITHOUT_VALUE, flag)) {
+      values.set(flag, "true");
+      continue;
+    }
+    if (!Object.hasOwn(FLAGS_WITH_VALUE, flag)) {
       throw new CliError(`unknown option: ${flag}`);
     }
     const value = args[index + 1];
@@ -141,6 +156,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
   if (values.has("--pr-url")) options.prUrl = values.get("--pr-url");
   if (values.has("--out")) options.out = values.get("--out");
   if (maxClaims !== undefined) options.maxClaims = maxClaims;
+  if (values.has("--with-model")) options.withModel = true;
 
   return { kind: "review", options };
 }
@@ -148,6 +164,7 @@ export function parseCliArgs(argv: string[]): ParsedCli {
 export interface MainDependencies {
   stdout?: (text: string) => void;
   stderr?: (text: string) => void;
+  env?: NodeJS.ProcessEnv;
 }
 
 export async function main(
@@ -167,6 +184,17 @@ export async function main(
     const body = options.bodyFile
       ? readFileSync(resolve(options.bodyFile), "utf8")
       : options.body;
+    let verifier: SemanticVerifier | null = null;
+    if (options.withModel) {
+      verifier = createOpenAiCompatibleVerifierFromEnv(
+        dependencies.env ?? process.env
+      );
+      if (!verifier) {
+        throw new CliError(
+          "--with-model requires PROOFPR_LLM_API_KEY or DEEPSEEK_API_KEY"
+        );
+      }
+    }
     const backend = new LocalGitBackend({
       repoPath: options.repoPath,
       baseRef: options.baseRef,
@@ -180,6 +208,7 @@ export async function main(
     const report = await runReview({
       tools,
       budget: new BudgetTracker(),
+      ...(verifier ? { verifier } : {}),
       ...(options.maxClaims !== undefined ? { maxClaims: options.maxClaims } : {}),
     });
     const rendered = renderReport(report, options.format);

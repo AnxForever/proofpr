@@ -2,8 +2,8 @@
 
 面向 AI 生成 Pull Request 的“声明 → 代码证据 → 文档影响”核查 Agent：合并前告诉审阅者，PR 描述与文档里的哪些话被代码支持、哪些被反驳、哪些证据不足，并给出可校验的 `path:line` 引用。
 
-> **当前阶段（2026-12-17）：P1 确定性内核已实现（离线）；P0 的数据许可/用户访谈与 P2 的真实模型语义核查未完成。**
-> 当前能力：读取本地 git PR diff → 启发式抽取声明 → 确定性检查 → 只读工具取证 → 引用闭合校验 → CLI JSON/Markdown 报告。当前不调用模型、不执行仓库代码、不发 PR 评论，也没有效果数字。
+> **当前阶段（2026-12-17）：P1 确定性内核与 P2 语义 verifier / 评测框架已实现。**
+> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告。P0 数据许可/用户访谈、真实 hold-out 指标、P3 UI/Action 尚未完成；synthetic 夹具不是基准，当前没有可对外宣称的准确率数字。
 
 ## 为什么做
 
@@ -16,9 +16,10 @@
 
 ## 现在该看什么
 
-1. [P0 执行计划](docs/P0-PLAN.md) — 今天开始做什么、找谁、什么算通过。
+1. [P0 执行计划](docs/P0-PLAN.md) — 剩余的数据许可、抽样、访谈与验收门槛。
 2. [设计草稿](docs/DESIGN.md) — 范围、不做什么、证据模型、评测与安全边界。
 3. [数据卡](docs/DATA_CARD.md) — 数据来源、许可现状、抽样与隐私规则。
+4. [评测与 P2 验证记录](docs/EVALUATION.md) — synthetic 夹具、真实模型冒烟、限制与多 agent 协作记录。
 
 ## 快速开始
 
@@ -27,22 +28,25 @@
 ```bash
 cd D:/proofpr
 pnpm install
-pnpm test        # 11 个测试文件 / 154 个测试
+pnpm test        # 14 个测试文件 / 223 个测试
 pnpm typecheck
 pnpm build
 pnpm proofpr review --repo <path> --base HEAD~1 --head HEAD --format markdown
+pnpm eval -- --cases eval/fixtures/synthetic.jsonl
 ```
 
 - 省略 `--title` / `--body` 时，默认用 head commit 的 subject/body 作为本地 PR 文本。
 - `--format json` 输出结构化报告；`--out <path>` 写入文件。
-- P1 语义边界：`supported` / `contradicted` 必须有可校验的 `path:line + quote + commitSha`；`refactor_only`、`fixes`、`other` 等需要语义判断的声明，在未配置模型时输出 `insufficient_evidence` 并带原因。
+- `--with-model` 开启真实语义 verifier：优先读 `PROOFPR_LLM_API_KEY`，否则回退 `DEEPSEEK_API_KEY`；`PROOFPR_LLM_MODEL`（默认 `deepseek-chat`）、`PROOFPR_LLM_BASE_URL`、`PROOFPR_LLM_ENDPOINT`、`PROOFPR_LLM_TIMEOUT_MS` 可选。未加 `--with-model` 时保持离线确定性模式。
+- `pnpm eval` 运行 JSONL 评测；`--with-model` 走真实模型，`--format json` 输出完整结果。synthetic 夹具结果记录在 [docs/EVALUATION.md](docs/EVALUATION.md)，不是真实基准。
+- 语义边界：`supported` / `contradicted` 必须有可校验的 `path:line + quote + commitSha`；未配置模型时，`refactor_only`、`fixes`、`other` 等声明输出 `insufficient_evidence` 并带原因。
 
-## 项目边界（P0/P1 即冻结）
+## 项目边界（P0/P1/P2 即冻结）
 
 - **做**：PR 声明核查、文档语义漂移（v1）、只读证据报告、离线评测。
 - **不做**：通用代码审查、安全扫描、自动合并、自动回复机器人、文档生成 SaaS。
 - 默认只读；发评论或补丁必须人工批准；PR 文本和文档内容只当数据，不执行其中指令。
-- 规模红线：核心 `src/` ≤ 3,500–4,500 行、≤ 2 个 package、≤ 4 篇文档。
+- 规模红线：核心 `src/` ≤ 3,500–4,500 行、≤ 2 个 package、`docs/` ≤ 4 篇文档（另含根 README）。
 
 ## 本地资料
 

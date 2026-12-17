@@ -1,7 +1,7 @@
 # ProofPR 设计草稿（P0 v0.1）
 
-> 状态（2026-12-17）：P1 确定性内核已实现；P0 的数据/用户验证与 P2 语义核查未完成。
-> P1 采用纯函数有界状态机 + 启发式声明抽取 + 可替换的语义 verifier 接口；节点函数保持可被 LangGraph.js 包装（P2 接真实模型时再评估）。
+> 状态（2026-12-17）：P1 确定性内核与 P2 语义 verifier / 评测框架已实现；P0 数据/用户验证与真实 hold-out 指标未完成。
+> 语义核查采用 OpenAI-compatible verifier + 纯函数有界状态机；评测框架支持 JSONL 用例与 synthetic 夹具，真实 hold-out 需等 P0 数据与标注。
 > 本文件只定义“做什么、怎么判断对错”，不包含业务代码。
 
 ## 1. 一句话定义
@@ -142,7 +142,7 @@ interface Claim {
 - 模型：OpenAI-compatible Provider + `ScriptedModel`（离线测试用）。
 - 界面：P1 前只有 CLI Markdown/JSON；P3 可选极简 Next.js 报告页。
 - 存储：JSONL/本地文件或 SQLite；不引入云服务。
-- 规模红线：核心 `src/` ≤ 3,500–4,500 行（不含测试）、≤ 2 个 package、≤ 4 篇文档。
+- 规模红线：核心 `src/` ≤ 3,500–4,500 行（不含测试）、≤ 2 个 package、`docs/` ≤ 4 篇文档（另含根 README）。
 
 ## 10. 安全与隐私
 

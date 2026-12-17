@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BudgetTracker } from "../src/budget.js";
 import { runReview } from "../src/graph.js";
 import { RunJournal } from "../src/journal.js";
+import { ModelOutputError } from "../src/llm-verifier.js";
 import type { ClaimDraft, ReviewReport } from "../src/schema.js";
 import {
   ALLOWED_TOOL_NAMES,
@@ -353,6 +354,33 @@ describe("runReview state machine", () => {
     expect(report.claims[0]?.status).toBe("insufficient_evidence");
     expect(report.claims[0]?.reason?.code).toBe("invalid_model_output");
     expect(model.calls).toHaveLength(1);
+  });
+
+  it("maps ModelOutputError to invalid_model_output", async () => {
+    const pr = makePr({ title: "Fix parser bug", body: "" });
+    const { tools } = makeHarness({
+      pr,
+      files: { "src/parser.ts": "export function parse() {}\n" },
+      changedFiles: [
+        makeAddedFile("src/parser.ts", ["export function parse() {}"]),
+      ],
+    });
+    const model = new ScriptedModel(() => {
+      throw new ModelOutputError("response was not valid JSON", 321);
+    });
+
+    const report = await runReview({ tools, verifier: model });
+
+    expect(report.claims[0]?.status).toBe("insufficient_evidence");
+    expect(report.claims[0]?.reason?.code).toBe("invalid_model_output");
+    expect(report.budget.modelCalls).toBe(1);
+    expect(report.budget.tokensUsed).toBe(321);
+    expect(
+      report.trace.some(
+        (event) =>
+          event.type === "error" && event.name === "invalid_model_output"
+      )
+    ).toBe(true);
   });
 
   it("turns a throwing verifier into insufficient_evidence", async () => {

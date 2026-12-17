@@ -5,14 +5,16 @@
   "type": "module",
   "description": "Read-only PR claim and evidence checker (P1 deterministic core)",
   "bin": {
-    "proofpr": "./dist/cli.js"
+    "proofpr": "./dist/cli.js",
+    "proofpr-eval": "./dist/eval-cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "proofpr": "tsx src/cli.ts"
+    "proofpr": "tsx src/cli.ts",
+    "eval": "tsx src/eval-cli.ts"
   },
   "dependencies": {
     "zod": "^4.6.7",

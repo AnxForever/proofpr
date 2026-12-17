@@ -10,6 +10,7 @@ import {
 import { isDocPath, isTestPath } from "./diff.js";
 import { buildEvidenceRefs } from "./evidence.js";
 import type { RunJournal } from "./journal.js";
+import { ModelOutputError } from "./llm-verifier.js";
 import {
   ClaimDraftSchema,
   ClaimSchema,
@@ -312,14 +313,26 @@ async function callVerifier(
   try {
     response = await state.verifier.verify(request);
   } catch (error) {
-    state.budget.recordModelCall(0);
+    const tokensUsed =
+      error instanceof ModelOutputError ? error.tokensUsed : 0;
+    state.budget.recordModelCall(tokensUsed);
+    const invalidOutput = error instanceof ModelOutputError;
+    const code = invalidOutput
+      ? "invalid_model_output"
+      : "semantic_verifier_error";
+    state.journal.error(
+      invalidOutput ? "invalid_model_output" : "semantic_verifier_error",
+      errorDetail(error)
+    );
     state.claimsById.set(
       claimId,
       toInsufficientClaim(
         current,
-        "semantic_verifier_error",
+        code,
         errorDetail(error),
-        "Semantic verifier threw an error."
+        invalidOutput
+          ? "Semantic verifier returned invalid output."
+          : "Semantic verifier threw an error."
       )
     );
     return;
