@@ -64,3 +64,4 @@
 - `hao-li/AIDev`：`gated=false`、`license=cc-by-4.0`、v5 cutoff 2026-03-31；HF 数据集服务 `pull_request`/`repository` first-rows 可用。
 - `gjz78910/PR-MCI`：GitHub API `license=null`，README 未声明许可；暂不使用其数据文件。
 - 工作目录 `D:/proofpr` 已初始化，当前只有文档和 P0 研究脚本；无产品代码。
+- 2026-12-17 后续：P1 确定性内核已在 `src/`、`tests/` 实现（schema、diff 解析、只读工具、本地 git 适配、声明抽取、确定性检查、引用校验、预算/Reflection 状态机、CLI 报告）；`pnpm test` 146 passed、`pnpm typecheck` 与 `pnpm build` 通过。P0 的数据许可与用户访谈仍未完成，P2 语义模型未接入。

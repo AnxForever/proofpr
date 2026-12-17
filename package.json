@@ -1,0 +1,26 @@
+{
+  "name": "proofpr",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Read-only PR claim and evidence checker (P1 deterministic core)",
+  "bin": {
+    "proofpr": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "proofpr": "tsx src/cli.ts"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
