@@ -1,6 +1,6 @@
 # ProofPR 设计草稿（P0 v0.1）
 
-> 状态（2026-12-17）：P1/P2/P3 已实现（确定性内核、语义 verifier/评测、极简 Next.js 报告页与人工批准评论 API、只读 GitHub Action）；P0 数据/用户验证与真实 hold-out 指标、P4 试点/发布未完成。
+> 状态（2026-12-17）：P1/P2/P3 与 P4 本地 3 仓库试点/界面预览/90 秒演示/v0.1.0 本地候选已实现；P0 数据/用户验证与真实 hold-out 指标、P4 外部门（3–5 位外部反馈、真实采用、GitHub 公开发布）未完成。
 > 语义核查采用 OpenAI-compatible verifier + 纯函数有界状态机；报告页默认只读/dry-run，真实发评论需要服务端显式启用 + approval token；GitHub Action 只读且不自动评论。
 > 本文件只定义“做什么、怎么判断对错”，不包含业务代码。
 

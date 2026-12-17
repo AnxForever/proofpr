@@ -2,8 +2,8 @@
 
 面向 AI 生成 Pull Request 的“声明 → 代码证据 → 文档影响”核查 Agent：合并前告诉审阅者，PR 描述与文档里的哪些话被代码支持、哪些被反驳、哪些证据不足，并给出可校验的 `path:line` 引用。
 
-> **当前阶段（2026-12-17）：P1 确定性内核、P2 语义 verifier / 评测框架、P3 报告页与 GitHub Action 已实现。**
-> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页（Mantine 9 + lucide-react 开源组件）、人工批准评论 API、只读 GitHub Action 和 10 个外部 PR 试跑记录。P0 数据许可/用户访谈、真实 hold-out 指标、P4 试点/发布尚未完成；synthetic 夹具和外部冒烟不是基准，当前没有可对外宣称的准确率数字。
+> **当前阶段（2026-12-17）：P1 确定性内核、P2 语义 verifier / 评测框架、P3 报告页与 GitHub Action、P4 本地 3 仓库试点 / 界面预览 / 90 秒演示 / v0.1.0 本地候选已实现。**
+> 能力：本地 git PR diff → 启发式抽取声明 → 确定性检查 / AST 符号搜索 → 可选 OpenAI-compatible 语义核查 → 引用闭合校验 → CLI JSON/Markdown 报告；另有 `apps/web` 极简报告页（Mantine 9 + lucide-react 开源组件）、人工批准评论 API、只读 GitHub Action、10 个外部 PR 试跑记录和 3 个本地仓库试点。P0 数据许可/维护者访谈、真实 hold-out 指标、3–5 位外部反馈/真实采用与 GitHub 公开发布尚未完成；synthetic、外部冒烟和本地试点都不是基准，当前没有可对外宣称的准确率数字。
 
 ## 为什么做
 
@@ -19,7 +19,7 @@
 1. [P0 执行计划](docs/P0-PLAN.md) — 剩余的数据许可、抽样、访谈与验收门槛。
 2. [设计草稿](docs/DESIGN.md) — 范围、不做什么、证据模型、评测与安全边界。
 3. [数据卡](docs/DATA_CARD.md) — 数据来源、许可现状、抽样与隐私规则。
-4. [评测与 P2 验证记录](docs/EVALUATION.md) — synthetic 夹具、真实模型冒烟、限制与多 agent 协作记录。
+4. [评测与 P2/P3/P4 验证记录](docs/EVALUATION.md) — synthetic 夹具、真实模型冒烟、外部试跑、3 仓库本地试点、限制与多 agent 协作记录。
 
 ## 快速开始
 
@@ -42,10 +42,36 @@ pnpm --filter proofpr-web dev   # 本地报告页 http://localhost:3000
 - `--with-model` 开启真实语义 verifier：优先读 `PROOFPR_LLM_API_KEY`，否则回退 `DEEPSEEK_API_KEY`；`PROOFPR_LLM_MODEL`（默认 `deepseek-chat`）、`PROOFPR_LLM_BASE_URL`、`PROOFPR_LLM_ENDPOINT`、`PROOFPR_LLM_TIMEOUT_MS` 可选。未加 `--with-model` 时保持离线确定性模式。
 - `pnpm eval` 运行 JSONL 评测；`--with-model` 走真实模型，`--format json` 输出完整结果。synthetic 夹具与外部试跑结果记录在 [docs/EVALUATION.md](docs/EVALUATION.md)，不是真实基准。
 - 语义边界：`supported` / `contradicted` 必须有可校验的 `path:line + quote + commitSha`；未配置模型时，`refactor_only`、`fixes`、`other` 等声明输出 `insufficient_evidence` 并带原因。
-- 报告页在 `apps/web`（第二个 package）：粘贴/上传 CLI JSON 报告或加载 sample；提供证据弹层和人工评论批准面板。发布评论默认 dry-run；需要服务端同时设置 `PROOFPR_ALLOW_COMMENTS=1`、`PROOFPR_GITHUB_TOKEN`、`PROOFPR_APPROVAL_TOKEN`，并在页面输入 approval token 后才会 POST；远端访问默认禁止，除非显式 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`。前端永远不接触 GitHub token。
+- 报告页在 `apps/web`（第二个 package）：粘贴/上传 CLI JSON 报告或加载 sample；提供证据弹层和人工评论批准面板。
+- 发布评论默认 dry-run；需要服务端同时设置 `PROOFPR_ALLOW_COMMENTS=1`、`PROOFPR_GITHUB_TOKEN`、`PROOFPR_APPROVAL_TOKEN`，并在页面输入 approval token 后才会 POST；远端访问默认禁止，除非显式 `PROOFPR_ALLOW_REMOTE_COMMENTS=1`。前端永远不接触 GitHub token。
+- 界面组件来自 Mantine 9（MIT）+ lucide-react（ISC），见 `apps/web/package.json`；`globals.css` 只保留 67 行布局/背景覆盖，不使用自绘基础表单或弹层。
 - GitHub Action：根目录 `action.yml`（composite，只读运行 CLI）与 `.github/workflows/proofpr.yml`（`pull_request_target`，`./trusted` base 代码执行，PR head 只作为数据；权限 `contents: read` + `pull-requests: read`，上传 `proofpr-report` artifact，不自动发评论）。本仓库目前没有 git remote，远端 CI 待 P4 推送后验证。
 
-## 项目边界（P0/P1/P2/P3 即冻结）
+## 界面预览
+
+<p align="center"><img src="docs/screenshots/report-page.png" alt="ProofPR 报告页：Mantine 组件、Claims、证据与审批面板" width="900"></p>
+
+<p align="center"><img src="docs/screenshots/evidence-modal.png" alt="ProofPR 证据详情 Modal" width="900"></p>
+
+## 90 秒演示
+
+1. 离线基线：`pnpm test`（17 个测试文件 / 290 个测试）与 `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`（synthetic 8/8 状态匹配，非基准）。
+2. 生成报告（有 `DEEPSEEK_API_KEY` 时）：
+   ```bash
+   pnpm proofpr review --repo D:/yamlresume --base f54b28f~1 --head f54b28f \
+     --with-model --format json --out proofpr-demo.json
+   ```
+   没有模型 key 时去掉 `--with-model`，得到离线确定性报告。
+3. 打开报告页：`pnpm --filter proofpr-web dev`，访问 `http://localhost:3000`，上传 `proofpr-demo.json` 或点击 `Load sample report`。
+4. 点击任意 claim 的 `View evidence` 查看 `path:line + commit + quote`；在 `Post PR comment` 点击 `Preview comment`，确认结果是 dry-run（不会发评论）。
+
+## P4 试点与 v0.1.0 候选
+
+- 3 个本地仓库试点（自有 `D:/proofpr`、MIT 的 `D:/stylekit`、MIT 的 `D:/yamlresume`）：真实模型 4 条声明全部 supported，0 contradictions，0 errors；4 次模型调用、17,622 tokens。明细与限制见 [docs/EVALUATION.md](docs/EVALUATION.md) §9。
+- 本地发布候选：MIT `LICENSE`、README 截图、90 秒演示、本地 tag `v0.1.0`。**尚未推送 GitHub / 未在 GitHub 实跑 Action**。
+- 未达门：3–5 位外部维护者反馈和至少 1 个真实外部采用仍未收集；不把本地试点或 10 PR 外部冒烟说成 hold-out Precision/F1。
+
+## 项目边界（P0/P1/P2/P3/P4 即冻结）
 
 - **做**：PR 声明核查、文档语义漂移（v1）、只读证据报告、离线评测、极简报告页与人工批准评论、只读 GitHub Action。
 - **不做**：通用代码审查、安全扫描、自动合并、自动回复机器人、文档生成 SaaS。
@@ -56,3 +82,7 @@ pnpm --filter proofpr-web dev   # 本地报告页 http://localhost:3000
 
 - 真实样例可来自 `D:/stylekit` 和 `D:/yamlresume` 的本机提交/PR（只取可公开内容）。
 - 公开数据：`hao-li/AIDev`（CC-BY-4.0），人工标注复现包 `gjz78910/PR-MCI`（**许可未声明，待作者确认**）。
+
+## License
+
+MIT，见 [LICENSE](LICENSE)。

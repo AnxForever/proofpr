@@ -1,6 +1,6 @@
-# ProofPR 评测与 P2/P3 验证记录
+# ProofPR 评测与 P2/P3/P4 验证记录
 
-> 日期：2026-12-17。工作目录：`D:/proofpr`。范围：P2 语义核查适配器与评测框架、P3 报告页/GitHub Action/外部 PR 试跑与多 agent 协作结果。
+> 日期：2026-12-17。工作目录：`D:/proofpr`。范围：P2 语义核查适配器与评测框架、P3 报告页/GitHub Action/外部 PR 试跑、P4 3 仓库本地试点与 v0.1.0 本地候选。
 > **本文所有 synthetic 数字都是测试夹具结果，不是真实 hold-out 基准。** 真实 Precision/F1 评测需要先完成 P0 的 AIDev 抽样、PR-MCI 许可确认与人工标注；当前尚未完成。
 
 ## 1. 本轮实现（P2）
@@ -90,7 +90,7 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 
 - **P0 数据**：AIDev 200–300 个 MIT/Apache PR manifest、PR-MCI 许可确认、3–5 位维护者访谈仍未完成。
 - **真实 hold-out**：尚未运行；Precision ≥0.80、F1 ≥0.75、平均误报 ≤0.2 条/PR 仍未验证；不得写进简历或对外宣称。
-- **P4**：3 个仓库试点、外部反馈、公开 v0.1.0 尚未开始；P3 的 GitHub Action 远端 CI 因本仓库尚无 git remote 尚未在 GitHub 上实际运行。
+- **P4**：本地 3 仓库试点、README 截图/90 秒演示与 `v0.1.0` 本地候选已完成；3–5 位外部维护者反馈、真实外部采用、GitHub 公开发布和 Action 远端运行尚未完成（见 §9）。
 - **文档计数**：核心 `docs/` 现有 4 篇（DESIGN、DATA_CARD、P0-PLAN、EVALUATION），根目录另有 README。
 
 ## 8. P3：报告页、GitHub Action 与外部 PR 试跑（2026-12-17）
@@ -107,7 +107,7 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 - `pnpm test`：**17 个测试文件 / 290 passed**。
 - `pnpm typecheck`：CLI 根项目 + `proofpr-web` typecheck 均 exit 0。
 - `pnpm build`：exit 0；`NEXT_TELEMETRY_DISABLED=1 pnpm build:web`：exit 0（routes `/` static、`/api/comment` dynamic）。
-- 浏览器冒烟（无头 Chrome + local `next start`）：加载 sample、点击 Preview comment（真实调用 `/api/comment` 返回 dry-run preview）、打开证据 `<dialog>` 均成功；截图本地 `D:/job-hunt-2026/tmp/proofpr-web-sample.png`（不提交）。
+- 浏览器冒烟（无头 Chrome + local `next start`）：加载 sample、点击 Preview comment（真实调用 `/api/comment` 返回 dry-run preview）、打开证据 Modal 均成功；截图已提交到 `docs/screenshots/report-page.png` 与 `docs/screenshots/evidence-modal.png`。
 - YAML 解析：`action.yml`、`.github/workflows/proofpr.yml` 通过 PyYAML 解析。
 - 链路限制：本仓库没有 git remote，因此 GitHub Action 的远端运行尚未在 GitHub 上验证，只做了本地文件/配置测试与 YAML 解析。
 
@@ -143,3 +143,55 @@ Reviewer 提出的 6 项均已处理；最终 `pnpm test` 从 194 增至 223 pas
 - **独立 Reviewer / Security（只读）**：发现 CSRF/直接请求风险、Host/Origin 校验、Markdown/HTML 注入与 marker spoofing、分页/幂等/超时/评论大小、fork checkout 失败、PR 代码执行风险、编码转义损坏代码、未认证发评论、私有仓 base fetch 等问题。
 - **修复归属**：Web/Action 问题发回原 worker 在各自 worktree 修复，协调者只做集成与 Host-Origin 兼容修复；第二轮复查后继续修复认证 token、code span 转义、workflow checkout 和本地 base fetch。最终测试 290 passed；残留低风险：评论幂等跨进程并发窗口、GitHub App token 不支持 `/user`（fail-closed）、分页上限 1000 条、approval token 依赖 HTTPS 部署边界。
 - **Orca/原生**：本次按用户要求改为 omp 原生多 agent + git worktree，无 Orca 运行时依赖；Magpie 继续管理 Skill/MCP。
+
+## 9. P4：3 仓库本地试点与 v0.1.0 本地候选（2026-12-17）
+
+### 9.1 范围与事实边界
+
+- 本轮完成：3 个本地仓库试点、README 界面截图、90 秒演示、MIT `LICENSE`、评测记录、本地 `v0.1.0` 候选。
+- **未完成**：3–5 位外部维护者反馈、至少 1 个真实外部采用、GitHub 公开仓库/Release、远端 GitHub Action 实跑。因此 P4 外部门未关闭，不宣称 P4 全部达标。
+- 试点只取本地仓库已提交 diff；完整源码和 PR 全文不入库；原始试点输出保存在 `D:/job-hunt-2026/tmp/p4-pilot/`（本地不提交）。
+
+### 9.2 试点仓库与结果
+
+命令模板：
+
+```bash
+pnpm proofpr review --repo <repo> --base <base> --head <head> --with-model \
+  --format json --out <report.json>
+```
+
+`D:/stylekit` 工作区存在未提交修改；试点只评估已提交范围 `460f1691~1..460f1691`，未包含脏工作区。`D:/yamlresume` 工作区干净；`D:/proofpr` 在试点时仅有未跟踪 `.spec-workflow/`（P4 文档/License/截图改动在试点之后提交）。`D:/stylekit` 与 `D:/yamlresume` 的 LICENSE 均为 MIT；`D:/proofpr` 在 P4 新增 MIT LICENSE。
+
+| 仓库（自有/本地） | 试点范围 | 确定性 total / supported / insufficient | 真实模型 total / supported / insufficient | Model calls / tokens / reflections |
+| --- | --- | --- | --- | --- |
+| `D:/proofpr` | `71d1855~1..71d1855`（Mantine UI） | 2 / 1 / 1 | 2 / 2 / 0 | 2 / 11,077 / 1 |
+| `D:/stylekit`（MIT） | `460f1691~1..460f1691`（SEO metadata） | 1 / 0 / 1 | 1 / 1 / 0 | 1 / 4,765 / 0 |
+| `D:/yamlresume`（MIT） | `f54b28f~1..f54b28f`（local-data restore lock） | 1 / 0 / 1 | 1 / 1 / 0 | 1 / 1,780 / 0 |
+| 合计 | 3 repos | 4 / 1 / 3 | 4 / 4 / 0 | 4 / 17,622 / 1 |
+
+- 确定性模式均无模型调用；`fixes` / `other` 在离线模式因 `requires_semantic_review` 输出 insufficient，符合设计边界。
+- 真实模型 4 条声明全部 supported，0 contradicted，0 insufficient，0 errors；未超出每次 8 calls / 30,000 tokens / 1 reflection 的预算。
+- `D:/proofpr` 试点使用了按提交内容改写的 PR 文本：标题 `Add Mantine UI to the report page`，正文 `Add Mantine 9 Card, Badge, Modal, and Blockquote components... Update the report page styling and comment approval panel. Keep the dry-run comment behavior unchanged.`；直接使用默认 commit body（`Use/Replace/Keep`）会得到 `0 claims`（`no_claims_extracted`），因为未命中启发式动作词。这是已知召回限制：PR 文本需要明确动作词；P4 未修改 P1 启发式。
+- 与 P3 的 10 个公开 PR 试跑（5 个外部 MIT/Apache-2.0 仓库）合计：外部试跑模型 14 claims = 12 supported / 2 insufficient / 0 contradicted；本轮 3 仓库试点 4 claims = 4 supported。两组均为冒烟/试点，**不是人工标注 hold-out，不能据此计算 Precision/F1**。
+- 模型输出非确定性：同一 `D:/yamlresume` 范围在 README 90 秒演示命令复跑得到 1 insufficient（1 call / 1,647 tokens），与试点记录的 1 supported 不同；说明单次模型结果不能作为稳定基准。
+
+### 9.3 交付物与本地发布候选
+
+- README 新增界面预览（`docs/screenshots/report-page.png`、`docs/screenshots/evidence-modal.png`）、90 秒演示、P4 试点摘要和 MIT License 链接。
+- 新增根目录 `LICENSE`（MIT，Copyright 2026 AnxForever）。
+- 本地候选 tag：`v0.1.0`（仅本地；尚未推送 GitHub，等待 remote 配置与人工发布确认）。
+- 90 秒演示命令写入 README；离线基线 `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：`statusAccuracy=1.000`、8/8 状态匹配、`citationValidRate=1.000`（3/3）、`avgFalsePositivesPerCase=0.000`、`avgModelCalls=0.00`（synthetic 夹具，不是基准）。
+
+### 9.4 未关闭的 P4 门槛
+
+- 3–5 位外部维护者/审阅者反馈：尚未收集；不得用内部 reviewer 结论冒充外部反馈。
+- 至少 1 个真实外部采用/明确改进：P3 外部 PR 试跑已驱动 `adds_api` 误报修复（见 §8.2）；但“外部维护者采用本工具”尚无证据。
+- GitHub 公开仓库 / Release / Action 远端运行：当前无 git remote，未发布、未实跑。
+
+### 9.5 本轮验证（最终命令在同一次收口运行）
+
+- `pnpm test`：17 个测试文件 / 290 passed。
+- `pnpm eval -- --cases eval/fixtures/synthetic.jsonl`：exit 0；8/8 状态匹配。
+- `pnpm typecheck`、`pnpm build`、`NEXT_TELEMETRY_DISABLED=1 pnpm build:web`：通过。
+- 无头 Chrome：加载 sample、Preview dry-run、证据 Modal 均成功；截图见 `docs/screenshots/`。

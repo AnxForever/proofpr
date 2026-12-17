@@ -64,4 +64,4 @@
 - `hao-li/AIDev`：`gated=false`、`license=cc-by-4.0`、v5 cutoff 2026-03-31；HF 数据集服务 `pull_request`/`repository` first-rows 可用。
 - `gjz78910/PR-MCI`：GitHub API `license=null`，README 未声明许可；暂不使用其数据文件。
 - 工作目录 `D:/proofpr` 已初始化，当前只有文档和 P0 研究脚本；无产品代码。
-- 2026-12-17 后续：P1 确定性内核、P2 语义 verifier/评测框架、P3 报告页（`apps/web`）与 GitHub Action（`action.yml` + `.github/workflows/proofpr.yml`）已实现；`pnpm test` 290 passed、`pnpm typecheck`、`pnpm build`、`pnpm build:web` 通过；synthetic、真实模型冒烟与 10 个外部 PR 试跑见 `docs/EVALUATION.md`。P0 的数据许可与用户访谈仍未完成，真实 hold-out 指标仍未验证；本仓库无 git remote，远端 CI 待 P4 推送后验证。
+- 2026-12-17 后续：P1 确定性内核、P2 语义 verifier/评测框架、P3 报告页（`apps/web`）与 GitHub Action（`action.yml` + `.github/workflows/proofpr.yml`）已实现；P4 完成 3 个本地仓库试点、README 截图/90 秒演示、MIT LICENSE 与 `v0.1.0` 本地候选。`pnpm test` 290 passed、`pnpm eval` 8/8 状态匹配、`pnpm typecheck`、`pnpm build`、`pnpm build:web` 通过；详见 `docs/EVALUATION.md` §8–§9。P0 的数据许可与维护者访谈仍未完成，真实 hold-out 指标仍未验证；3–5 位外部反馈/真实采用与 GitHub 公开发布尚未完成，本仓库无 git remote，远端 CI 待推送后验证。
